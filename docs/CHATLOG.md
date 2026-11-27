@@ -240,8 +240,8 @@ vecchia; il repository vero è `Desktop/Archivio Progetti/Play Store/FinanzAi/Fi
 - Privacy policy IT/EN (repository `FinanzAI-Privacy`) aggiornata alla 1.2.0 e pubblicata su GitHub, MA il sito
   https://marctie.github.io/FinanzAI-Privacy/ non si aggiorna dal 25/08/2026: GitHub Pages è impostato su `main` →
   `/docs`, mentre le pagine sono nella radice (ogni build fallisce con "No such file or directory /docs"). Quindi neanche
-  la versione del 17/11 è mai andata online. Soluzione: spostare `index.html`/`en.html` in `docs/` oppure impostare
-  Settings → Pages → Branch `main` / `(root)`. In attesa di decisione dell'utente.
+  la versione del 17/11 è mai andata online. Risolto con l'autorizzazione dell'utente: pagine spostate in `docs/`
+  (con `.nojekyll`); deploy riuscito e verificato online (IT ed EN mostrano "versione 1.2.0").
 
 **Design (iPhone)**
 - Tema: "Chiaro" non funzionava con l'iPhone in modalità scura (variabili legate solo a `prefers-color-scheme` e classe
