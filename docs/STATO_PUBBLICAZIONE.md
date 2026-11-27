@@ -1,6 +1,27 @@
 # Stato pubblicazione FinanzAI — riepilogo operativo
 
-> Ultimo aggiornamento: 2026-08-25. Questo file va tenuto aggiornato ad ogni sessione di lavoro, così se la conversazione si interrompe si può ripartire senza perdere contesto. Vedi anche [CHATLOG.md](./CHATLOG.md) per la cronologia dettagliata.
+> Ultimo aggiornamento: 2026-11-27. Questo file va tenuto aggiornato ad ogni sessione di lavoro, così se la conversazione si interrompe si può ripartire senza perdere contesto. Vedi anche [CHATLOG.md](./CHATLOG.md) per la cronologia dettagliata e [MANUALE.md](./MANUALE.md) per il manuale d'uso.
+
+## Stato attuale (27/11/2026)
+
+| Canale | Versione | Stato |
+|---|---|---|
+| Web app / PWA iPhone (https://marctie.github.io/FinanzAi/) | **1.3.0** | ✅ pubblicata (deploy automatico a ogni push su `main`) |
+| Android (Play Store, `com.finanzai.app`) | 1.1.x sullo store; codice a 1.3.0 (versionCode 6) | ⏸️ APK/AAB 1.2/1.3 non generati (non richiesti) |
+| Privacy policy (https://marctie.github.io/FinanzAI-Privacy/) | aggiornata alla 1.3.0 | ✅ online (pagine in `docs/` del repo privacy) |
+
+**Ultime versioni**
+- **1.2.0** — dati personali solo sul dispositivo e cifrati (AES-256-GCM), PIN/password con blocco automatico, backup
+  cifrati (file e cloud su richiesta), CSP, nuovo design per iPhone.
+- **1.3.0** — spese in valuta estera con cambio BCE del giorno, cambio manuale, valuta ricordata, uso offline.
+
+**Prima di pubblicare la 1.2/1.3 su Play Store**: aggiornare la sezione "Sicurezza dei dati" della Play Console (i dati
+finanziari non vengono più raccolti dal server, salvo il backup cifrato facoltativo; nuova connessione a frankfurter.dev
+per i cambi, solo sigla valuta e data).
+
+**Idee proposte, non ancora decise**: sblocco con Face ID / Touch ID (WebAuthn PRF); riepilogo spese di viaggio per
+valuta; **widget per la schermata Home di iPhone** — non possibili per una PWA, richiedono un'app iOS nativa
+(Capacitor iOS + estensione WidgetKit, Mac con Xcode, account Apple Developer 99 $/anno): analisi nel CHATLOG del 27/11.
 
 ## Backlog — prossime funzionalità richieste dall'utente (non ancora implementate)
 

@@ -297,5 +297,26 @@ cambio manuale 1 £ = 1,25 € → 20 £ = 25,00 €, valuta ricordata, offline 
 violazione CSP); sicurezza 8/8 e barra in basso ancora OK.
 
 **Stato a fine giornata (27/11)**: web app 1.3.0 pubblicata su GitHub Pages; privacy policy online aggiornata.
+
+## 2026-11-27 (sera) — Documentazione e domanda sui widget iPhone
+
+**Documentazione**
+- Nuovo **`docs/MANUALE.md`**: manuale d'uso completo per l'utente (installazione su iPhone, tutte le funzioni fino
+  alla 1.3.0, valute estere, sicurezza e PIN, account, backup, notifiche, dove stanno i dati, problemi frequenti).
+- `docs/STATO_PUBBLICAZIONE.md` (fermo al 25/08) aggiornato con lo stato attuale di web, Android e privacy policy.
+- README: link a manuale e stato. Nessuna modifica al codice, quindi nessun cambio di versione.
+
+**Widget sulla schermata Home di iPhone — analisi**
+- Una **PWA non può avere widget su iOS**: Apple li consente solo alle app native (WidgetKit/SwiftUI). Il manifest web
+  non ha nulla di equivalente e iOS non supporta nemmeno le "shortcuts" del manifest.
+- Alternative "finte" scartate: Comandi rapidi o Scriptable non possono leggere i dati della PWA (sono nello storage
+  isolato della web app, e per di più cifrati); un comando che apre un URL lo apre in Safari, che ha uno storage
+  diverso da quello dell'icona sulla Home (app vuota).
+- **Strada possibile**: versione iOS nativa con Capacitor (il progetto lo supporta già: `npx cap add ios`) +
+  estensione WidgetKit in Swift (es. "speso questo mese", saldo, budget rimasto, pulsante "+ spesa"). L'app scrive un
+  piccolo riepilogo (non i movimenti) in un App Group condiviso con il widget. Servono: **Mac con Xcode**, **account
+  Apple Developer (99 $/anno)**, distribuzione via TestFlight/App Store. Attenzione: i dati della PWA non passano da
+  soli all'app nativa → migrazione con backup cifrato da file.
+- In attesa della decisione dell'utente.
 **Prossima sessione**: ci si aggiorna domani. Idee proposte: sblocco con Face ID; APK Android 1.2/1.3 con aggiornamento
 della sezione "Sicurezza dei dati" su Play Console; eventuale riepilogo "spese del viaggio" per valuta.
