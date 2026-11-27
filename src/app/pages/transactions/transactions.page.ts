@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { StorageService } from '../../services/storage.service';
 import { AnalyticsService } from '../../services/analytics.service';
 import { Transaction } from '../../models/transaction.model';
@@ -32,11 +32,21 @@ export class TransactionsPage implements OnInit {
     private analytics: AnalyticsService,
     private categorySvc: CategoryService,
     private router:    Router,
+    private route:     ActivatedRoute,
   ) {}
 
   ngOnInit(): void {
     this.buildMonthOptions();
-    this.expenseCategories = this.categorySvc.getCategoriesByType('expense');
+    this.categorySvc.categories.subscribe(() => this.expenseCategories = this.categorySvc.allByType('expense'));
+    // Arrivo dalla pagina Analisi: ?category=…&month=… (month vuoto = tutti i mesi)
+    this.route.queryParamMap.subscribe(q => {
+      const cat = q.get('category');
+      if (!cat) return;
+      this.activeCategoryId = cat;
+      this.activeMonth = q.get('month') ?? '';
+      this.activeFilter = 'all';
+      this.applyFilters();
+    });
 
     this.storage.transactions.subscribe(txs => {
       this.allTransactions = [...txs].sort((a, b) => b.date.localeCompare(a.date));
@@ -68,7 +78,7 @@ export class TransactionsPage implements OnInit {
   }
 
   setCategory(id: string): void {
-    this.activeCategoryId = id;
+    this.activeCategoryId = this.activeCategoryId === id ? 'all' : id;
     this.applyFilters();
   }
 
@@ -92,7 +102,9 @@ export class TransactionsPage implements OnInit {
     if (this.searchQuery) {
       result = result.filter(t =>
         t.title.toLowerCase().includes(this.searchQuery) ||
-        t.category.toLowerCase().includes(this.searchQuery)
+        t.category.toLowerCase().includes(this.searchQuery) ||
+        (this.categorySvc.getCategoryById(t.category)?.name.toLowerCase().includes(this.searchQuery) ?? false) ||
+        (t.notes?.toLowerCase().includes(this.searchQuery) ?? false)
       );
     }
     this.filtered = result;

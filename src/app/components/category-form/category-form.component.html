@@ -1,0 +1,88 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="dismiss()" fill="clear" aria-label="Chiudi">
+        <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>{{ isEdit ? 'Modifica categoria' : 'Nuova categoria' }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="save()" [disabled]="form.invalid" fill="solid" shape="round" color="primary" data-testid="cat-save">
+        Salva
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [formGroup]="form" class="ion-padding">
+  <div class="preview-row">
+    <span class="preview-icon" [style.background]="form.get('color')?.value + '26'">{{ form.get('emoji')?.value }}</span>
+    <span class="preview-badge" [style.background]="form.get('color')?.value + '22'" [style.color]="form.get('color')?.value">
+      {{ form.get('name')?.value || 'Anteprima' }}
+    </span>
+  </div>
+
+  <p class="cat-usage" *ngIf="usage">
+    <ng-container *ngIf="usage.count; else unused">
+      {{ usage.count }} moviment{{ usage.count === 1 ? 'o' : 'i' }} · {{ usage.total | money }}
+      <button type="button" class="link-btn" (click)="showTransactions()">Vedi</button>
+    </ng-container>
+    <ng-template #unused>Nessun movimento in questa categoria</ng-template>
+  </p>
+
+  <ion-item class="form-item" lines="none">
+    <ion-icon name="text-outline" slot="start" color="medium"></ion-icon>
+    <ion-input placeholder="Nome categoria" formControlName="name" maxlength="30" data-testid="cat-name"></ion-input>
+  </ion-item>
+
+  <div class="segment-row" *ngIf="!isDefault">
+    <button type="button" class="segment-opt" [class.active]="form.get('type')?.value === 'expense'" (click)="setType('expense')">Uscita</button>
+    <button type="button" class="segment-opt" [class.active]="form.get('type')?.value === 'income'" (click)="setType('income')">Entrata</button>
+  </div>
+
+  <p class="picker-label">Icona</p>
+  <div class="emoji-grid">
+    <button type="button" *ngFor="let e of emojiChoices" class="emoji-opt" [class.active]="form.get('emoji')?.value === e" (click)="setEmoji(e)">{{ e }}</button>
+  </div>
+  <ion-item class="form-item emoji-free" lines="none">
+    <ion-icon name="happy-outline" slot="start" color="medium"></ion-icon>
+    <ion-input placeholder="…oppure scrivi un'emoji qualsiasi" (ionInput)="onEmojiInput($event)" [value]="customEmoji ? form.get('emoji')?.value : ''" data-testid="cat-emoji-free"></ion-input>
+  </ion-item>
+
+  <p class="picker-label">Colore</p>
+  <div class="color-grid">
+    <button type="button" *ngFor="let c of colorChoices" class="color-opt" [class.active]="form.get('color')?.value === c" [style.background]="c" (click)="setColor(c)" [attr.aria-label]="'Colore ' + c"></button>
+    <label class="color-opt color-custom" [class.active]="customColor" [style.background]="customColor ? form.get('color')?.value : null" title="Colore personalizzato">
+      <ion-icon name="color-palette-outline" *ngIf="!customColor"></ion-icon>
+      <input type="color" [value]="form.get('color')?.value" (input)="onColorInput($event)" aria-label="Colore personalizzato">
+    </label>
+  </div>
+
+  <p class="picker-label">Parole chiave per il suggerimento automatico</p>
+  <ion-item class="form-item" lines="none">
+    <ion-icon name="sparkles-outline" slot="start" color="medium"></ion-icon>
+    <ion-textarea formControlName="keywords" [autoGrow]="true" rows="1" placeholder="es. esselunga, lidl, mercato" data-testid="cat-keywords"></ion-textarea>
+  </ion-item>
+  <p class="hint">Separate da virgole: se il titolo di un movimento contiene una di queste parole, l'app propone questa categoria.</p>
+
+  <ion-item class="form-item" lines="none">
+    <ion-icon name="eye-off-outline" slot="start" color="medium"></ion-icon>
+    <ion-label class="ion-text-wrap">Nascondi nella scelta<p>Non compare quando registri un movimento. Quelli già registrati restano.</p></ion-label>
+    <ion-toggle slot="end" formControlName="hidden" aria-label="Nascondi nella scelta" data-testid="cat-hidden"></ion-toggle>
+  </ion-item>
+
+  <div class="cat-actions" *ngIf="isEdit">
+    <ion-button expand="block" fill="outline" (click)="merge()" data-testid="cat-merge">
+      <ion-icon name="git-merge-outline" slot="start"></ion-icon>
+      Unisci in un'altra categoria
+    </ion-button>
+    <ion-button *ngIf="isDefault && (category?.modified || category?.hidden)" expand="block" fill="clear" (click)="reset()" data-testid="cat-reset">
+      <ion-icon name="refresh-outline" slot="start"></ion-icon>
+      Ripristina l'originale
+    </ion-button>
+    <ion-button *ngIf="!isDefault" expand="block" fill="outline" color="danger" (click)="delete()" data-testid="cat-delete">
+      <ion-icon name="trash-outline" slot="start"></ion-icon>
+      Elimina categoria
+    </ion-button>
+  </div>
+</ion-content>

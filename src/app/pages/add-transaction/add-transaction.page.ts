@@ -186,11 +186,12 @@ export class AddTransactionPage implements OnInit {
 
   private updateCategories(): void {
     const type = this.form.get('type')!.value as 'income' | 'expense';
-    this.categories = this.categorySvc.getCategoriesByType(type);
     const current = this.form.get('category')!.value;
+    this.categories = this.categorySvc.getCategoriesByType(type, current);
     const valid = this.categories.some(c => c.id === current);
     if (!valid) {
-      this.form.get('category')!.setValue(type === 'expense' ? 'altro-uscita' : 'altro-entrata');
+      const fallback = type === 'expense' ? 'altro-uscita' : 'altro-entrata';
+      this.form.get('category')!.setValue(this.categories.some(c => c.id === fallback) ? fallback : this.categories[0]?.id ?? fallback);
     }
   }
 

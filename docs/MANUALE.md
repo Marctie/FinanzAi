@@ -1,6 +1,6 @@
 # Manuale d'uso di FinanzAI
 
-> Versione dell'app: **1.3.0** · ultimo aggiornamento del manuale: 27 novembre 2026.
+> Versione dell'app: **1.4.0** · ultimo aggiornamento del manuale: 27 novembre 2026.
 > Guida pratica per chi usa l'app (soprattutto su iPhone come web app). Le stesse risposte brevi sono anche
 > nell'app, in **Altro → Guida all'uso**. Per i dettagli tecnici vedi il [README](../README.md); per la cronologia
 > delle modifiche il [CHATLOG](./CHATLOG.md).
@@ -52,7 +52,7 @@ La barra in basso ha cinque voci:
 
 | Voce | A cosa serve |
 |---|---|
-| **Home** | Riepilogo del mese (entrate, uscite, saldo), andamento degli ultimi mesi, spese per categoria, suggerimenti. L'**occhio** in alto nasconde gli importi. |
+| **Home** | Riepilogo del mese (entrate, uscite con il confronto con il mese scorso, saldo), andamento, spese per categoria, suggerimenti. L'**occhio** in alto nasconde gli importi, l'icona del **grafico** apre l'Analisi. In fondo, "Personalizza la Home". |
 | **Movimenti** | L'elenco di tutte le spese ed entrate, con ricerca e filtri. |
 | **+** (al centro) | Aggiunge una spesa o un'entrata. |
 | **Budget** | I limiti di spesa mensili per categoria. |
@@ -115,9 +115,23 @@ Nella scheda **Movimenti** trovi tutti i movimenti raggruppati per data. Puoi:
 
 ## 6. Categorie
 
-Le categorie predefinite (Spesa, Trasporti, Ristoranti…) non si possono modificare. Puoi creare le tue da
-**Altro → Gestione → Categorie → "+"**: nome, tipo (entrata o uscita), emoji e colore. Le categorie create da te si
-possono modificare o eliminare.
+**Altro → Gestione → Categorie.** In alto scegli **Uscite** o **Entrate**; per ogni categoria vedi quanti movimenti
+contiene e il totale. L'ordine può essere standard, **più usate** o alfabetico.
+
+**Tocca una categoria qualsiasi (anche predefinita)** per cambiare:
+- **nome**, **icona** (56 proposte, oppure scrivi un'emoji qualsiasi) e **colore** (18 proposti, oppure uno a scelta con
+  l'ultimo pallino);
+- **parole chiave**: separate da virgole (es. "esselunga, lidl, mercato"). Se il titolo di un nuovo movimento ne
+  contiene una, l'app propone questa categoria;
+- **Nascondi nella scelta**: la categoria non compare più quando registri un movimento, ma quelli già registrati restano.
+
+Azioni:
+- **Unisci in un'altra categoria**: sposta tutti i movimenti (e il budget) nella categoria che scegli. Perfetto per
+  sistemare i doppioni dopo un'importazione. Se l'origine è predefinita viene nascosta, se è tua viene eliminata.
+- **Ripristina l'originale** (solo predefinite modificate): torna a nome, icona e colore di fabbrica.
+- **Elimina categoria** (solo le tue): se contiene movimenti, l'app chiede dove spostarli.
+
+Per creare una categoria nuova tocca **"+"** in basso a destra.
 
 ## 7. Budget mensili
 
@@ -132,9 +146,31 @@ scadenza. Con **"+ Aggiungi"** sulla card registri un versamento e la percentual
 
 ## 9. Analisi e suggerimenti
 
-**Altro → Gestione → Analisi e suggerimenti** (e la Home) mostrano andamento mensile, spese per categoria, pagamenti
-ricorrenti riconosciuti e una previsione di fine mese. Tutto è calcolato **sul telefono** con semplici regole
-matematiche: nessun dato viene inviato a servizi esterni.
+Si apre dall'icona del **grafico** in alto nella Home (o da Altro → Gestione → Analisi e suggerimenti). Tutto è
+calcolato **sul telefono**: nessun dato viene inviato a servizi esterni.
+
+**Periodo**: in alto scegli **Mese**, **3 mesi**, **6 mesi**, **Anno** o **Tutto**; con le frecce vai ai periodi
+precedenti. L'app ricorda la tua scelta.
+
+**Cosa trovi** (dall'alto in basso):
+- **Uscite, Entrate, Risparmio, Media al giorno**, con la variazione rispetto al periodo precedente (▲ ▼). Se il periodo
+  è in corso si confrontano gli stessi giorni (es. 1–27 novembre con 1–27 ottobre). Le uscite in calo sono verdi.
+- **Andamento**: nel mese, la spesa che si accumula giorno per giorno confrontata con il mese prima (capisci subito se
+  stai spendendo più del solito); negli altri periodi, entrate, uscite e saldo mese per mese.
+- **Categorie**: uscite o entrate, a **ciambella** o a **barre**, con percentuale, numero di movimenti e variazione.
+  **Tocca una categoria** per aprire la sua **scheda**: ultimi 12 mesi con la media, mese più caro, dove spendi di più in
+  quella categoria, ultimi movimenti e "Vedi tutti i movimenti".
+- **Giorno per giorno** (solo nel mese): un calendario; più il giorno è scuro, più hai speso.
+- **Giorni della settimana**: quanto spendi in media il lunedì, il martedì… e il giorno più caro.
+- **Dove spendi di più**: i negozi/titoli più ricorrenti, raggruppati anche se scritti in modo un po' diverso.
+- **Spese più grandi**: le 5 maggiori del periodo (toccale per aprirle).
+- **Spese in valuta estera**: per ogni valuta il totale originale (es. 230 £) e il controvalore in euro.
+- **Come paghi**: carta, contanti… (se indichi il metodo di pagamento).
+- In fondo: obiettivi di risparmio e suggerimenti (spese ricorrenti, previsione di fine mese, consigli).
+
+**Personalizzare la Home**: in fondo alla Home tocca **"Personalizza la Home"** e scegli quali sezioni vedere
+(riepilogo del mese, andamento, spese per categoria, suggerimenti, movimenti recenti) e se l'andamento deve coprire 6 o
+12 mesi. Toccando una fetta del grafico delle categorie si apre la scheda della categoria.
 
 ## 10. Wallet condivisi
 
@@ -272,11 +308,10 @@ concesso (Impostazioni dell'iPhone → Notifiche → FinanzAI).
 
 ## 20. Domande sulle funzioni future
 
-**Posso avere un widget sulla schermata Home dell'iPhone?** Al momento no. iOS permette i widget solo alle **app native**
-(scritte con gli strumenti di Apple e installate dall'App Store o da TestFlight), non alle web app aggiunte alla
-schermata Home. Per averli servirebbe una versione iOS nativa dell'app (che il progetto, grazie a Capacitor, potrebbe
-avere), ma richiede un Mac con Xcode e l'account sviluppatore Apple (99 $/anno). Valutazione completa nel
-[CHATLOG](./CHATLOG.md), sessione del 27/11/2026.
+**Posso avere un widget sulla schermata Home dell'iPhone?** No. iOS permette i widget solo alle **app native**
+(installate dall'App Store o da TestFlight), non alle web app aggiunte alla schermata Home. Servirebbe una versione iOS
+nativa (Mac con Xcode e account sviluppatore Apple da 99 $/anno): idea valutata e **abbandonata** il 27/11/2026
+(dettagli nel [CHATLOG](./CHATLOG.md)).
 
 **Idee già proposte, non ancora fatte**: sblocco con Face ID; riepilogo delle spese di un viaggio per valuta;
 aggiornamento dell'app Android alla 1.3.0.

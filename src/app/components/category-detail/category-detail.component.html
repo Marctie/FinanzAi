@@ -1,0 +1,69 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="close()" fill="clear" aria-label="Chiudi">
+        <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>{{ category?.name ?? 'Categoria' }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="edit()" fill="clear" aria-label="Modifica categoria" data-testid="cd-edit">
+        <ion-icon name="create-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding an-page" data-testid="category-detail">
+  <div class="cd-hero">
+    <span class="cd-icon" [style.background]="(category?.color ?? '#999') + '26'">{{ category?.emoji ?? '💸' }}</span>
+    <div>
+      <p class="an-kpi-label">Ultimi 12 mesi</p>
+      <p class="cd-total num">{{ total | money }}</p>
+      <p class="an-muted">{{ count }} moviment{{ count === 1 ? 'o' : 'i' }}<ng-container *ngIf="category?.hidden"> · nascosta nella scelta</ng-container></p>
+    </div>
+  </div>
+
+  <div class="an-kpis">
+    <div class="an-kpi surface-card">
+      <p class="an-kpi-label">Questo mese</p>
+      <p class="an-kpi-value num">{{ thisMonth | money }}</p>
+      <p class="an-kpi-delta" *ngIf="average > 0" [class.up]="thisMonth > average" [class.down]="thisMonth <= average">
+        {{ thisMonth > average ? 'sopra' : 'sotto' }} la media
+      </p>
+    </div>
+    <div class="an-kpi surface-card">
+      <p class="an-kpi-label">Media mensile</p>
+      <p class="an-kpi-value num">{{ average | money }}</p>
+      <p class="an-muted" *ngIf="best">Max: {{ best.month }}</p>
+    </div>
+  </div>
+
+  <div class="an-card surface-card">
+    <p class="an-card-title">Mese per mese</p>
+    <div class="an-chart"><canvas #chart></canvas></div>
+  </div>
+
+  <div class="an-card surface-card" *ngIf="merchants.length">
+    <p class="an-card-title">Dove spendi di più</p>
+    <div class="an-row" *ngFor="let m of merchants">
+      <span class="an-row-name">{{ m.name }}</span>
+      <span class="an-muted">{{ m.count }}×</span>
+      <span class="an-row-amount num">{{ m.amount | money }}</span>
+    </div>
+  </div>
+
+  <div class="an-card surface-card" *ngIf="recent.length">
+    <p class="an-card-title">Ultimi movimenti</p>
+    <div class="an-row" *ngFor="let t of recent">
+      <span class="an-row-date num">{{ t.date | date:'dd/MM/yy' }}</span>
+      <span class="an-row-name">{{ t.title }}</span>
+      <span class="an-row-amount num">{{ t.amount | money }}</span>
+    </div>
+    <ion-button expand="block" fill="clear" (click)="showAll()" data-testid="cd-show-all">
+      Vedi tutti i movimenti <ion-icon name="chevron-forward-outline" slot="end"></ion-icon>
+    </ion-button>
+  </div>
+
+  <p class="hint center" *ngIf="!recent.length">Nessun movimento in questa categoria.</p>
+</ion-content>

@@ -1,6 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 
@@ -19,6 +19,8 @@ import { LoyaltyCardViewComponent } from './loyalty-card-view/loyalty-card-view.
 import { ExpenseFormComponent }    from './expense-form/expense-form.component';
 import { MoneyPipe }               from './pipes/money.pipe';
 import { MmImportComponent }       from './mm-import/mm-import.component';
+import { CategoryFormComponent }   from './category-form/category-form.component';
+import { CategoryDetailComponent } from './category-detail/category-detail.component';
 
 const COMPONENTS = [
   LogoComponent,
@@ -36,11 +38,13 @@ const COMPONENTS = [
   ExpenseFormComponent,
   MoneyPipe,
   MmImportComponent,
+  CategoryFormComponent,
+  CategoryDetailComponent,
 ];
 
 @NgModule({
   declarations: COMPONENTS,
-  imports: [CommonModule, FormsModule, IonicModule, RouterModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, IonicModule, RouterModule],
   exports: COMPONENTS,
 })
 export class SharedModule {}

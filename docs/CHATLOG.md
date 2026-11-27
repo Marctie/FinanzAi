@@ -317,6 +317,49 @@ violazione CSP); sicurezza 8/8 e barra in basso ancora OK.
   piccolo riepilogo (non i movimenti) in un App Group condiviso con il widget. Servono: **Mac con Xcode**, **account
   Apple Developer (99 $/anno)**, distribuzione via TestFlight/App Store. Attenzione: i dati della PWA non passano da
   soli all'app nativa → migrazione con backup cifrato da file.
-- In attesa della decisione dell'utente.
+- **Decisione dell'utente: idea dei widget abbandonata.**
+
+## 2026-11-27 (sera) — Versione 1.4.0: Analisi, categorie e Home personalizzabili
+
+**Richiesta**: l'utente ha importato le sue spese e vorrebbe più dati analitici e poter personalizzare al meglio
+categorie, grafici ecc. ("fai qualche intervento a tuo piacimento").
+
+**Analisi** (pagina `insights`, riscritta; si apre dall'icona del grafico in Home)
+- Periodi Mese / 3 mesi / 6 mesi / Anno / Tutto con frecce avanti/indietro (fino al primo movimento); scelta ricordata.
+- Uscite, entrate, risparmio (con % delle entrate), media al giorno; variazione rispetto al periodo precedente: se il
+  periodo è in corso si confrontano gli stessi giorni; il confronto compare solo se il periodo precedente è coperto
+  interamente dai dati (dopo un'importazione parziale le percentuali sarebbero fuorvianti).
+- Grafici: nel mese la spesa cumulata giorno per giorno contro il mese prima; negli altri periodi entrate/uscite per
+  mese con la linea del saldo. Categorie (uscite o entrate) a ciambella o a barre, con % e variazione. Calendario della
+  spesa giorno per giorno, media per giorno della settimana, "Dove spendi di più" (titoli simili raggruppati), 5 spese
+  più grandi, spese in valuta estera per valuta, metodi di pagamento, obiettivi e suggerimenti.
+- **Scheda categoria** (tocco su una categoria in Analisi o su una fetta del grafico in Home): 12 mesi con la media,
+  mese più caro, dove spendi in quella categoria, ultimi movimenti, "Vedi tutti" → Movimenti filtrati per categoria su
+  tutti i mesi (nuovo parametro `?category=…&month=`; ricerca anche per nome categoria e note).
+- Calcoli puri in `core/analytics.ts` (11 test di unità in `tests/analytics.test.mts`), stile comune dei grafici in
+  `core/chart-theme.ts` (assi "80 €, 1,2k €" al posto del vecchio "€0k").
+
+**Categorie**
+- Anche le **predefinite** si possono modificare (nome, icona, colore, parole chiave) e **ripristinare**. Le modifiche
+  sono salvate nello stesso elenco cifrato delle categorie personalizzate (`isCustom: false` + id della predefinita):
+  backup e ripristino restano compatibili.
+- **Nascondi nella scelta** (anche le predefinite): non compaiono nel modulo del movimento, nel budget e nei suggerimenti;
+  in modifica di un movimento la sua categoria resta visibile.
+- **Unisci in un'altra categoria** (movimenti e budget spostati; origine eliminata se tua, nascosta se predefinita) ed
+  **eliminazione sicura** (se ci sono movimenti chiede dove spostarli: prima restavano "orfani").
+- Modulo: 56 icone + emoji libera, 18 colori + colore personalizzato, parole chiave per il suggerimento automatico,
+  conteggio e totale della categoria con "Vedi". Pagina Categorie con schede Uscite/Entrate, conteggi, ordinamento
+  standard / più usate / A–Z, etichette "Nascosta", "Tua", "Modificata".
+- Logica in `services/category-editor.service.ts` (usata da Categorie e dalla scheda) e `StorageService.reassignCategory`.
+
+**Home**: "Personalizza la Home" (sezioni visibili, andamento 6 o 12 mesi; preferenza sul dispositivo), variazione delle
+uscite rispetto allo stesso periodo del mese scorso, tocco sul grafico delle categorie → scheda categoria, link "Analisi".
+
+**Correzioni**: la modifica di un movimento dalla Home usava `window.location` senza il percorso `/FinanzAi/` (pagina
+non trovata su GitHub Pages) → ora usa il router; il pulsante indietro di iOS diceva "Back" → "Indietro"; la vecchia
+pagina Insights mostrava l'id della categoria top invece del nome.
+
+**Test**: unità 38 (11 nuovi); E2E nuovo `tests/e2e/analytics.e2e.mjs` 8/8; regressioni sicurezza, valute e barra in basso.
+Versione **1.4.0** (versionCode 7). Privacy policy invariata (nessun nuovo dato trattato, tutto sul dispositivo).
 **Prossima sessione**: ci si aggiorna domani. Idee proposte: sblocco con Face ID; APK Android 1.2/1.3 con aggiornamento
 della sezione "Sicurezza dei dati" su Play Console; eventuale riepilogo "spese del viaggio" per valuta.

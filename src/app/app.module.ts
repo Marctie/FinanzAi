@@ -18,7 +18,7 @@ import { TelemetryService } from './services/telemetry.service';
   imports: [
     BrowserModule,
     FormsModule,
-    IonicModule.forRoot({ mode: 'ios' }),
+    IonicModule.forRoot({ mode: 'ios', backButtonText: 'Indietro' }),
     IonicStorageModule.forRoot(),
     AppRoutingModule,
     SharedModule,

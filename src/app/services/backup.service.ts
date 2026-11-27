@@ -123,7 +123,7 @@ export class BackupService {
       budgets:          this.storage.budgetsSnapshot,
       goals:            this.storage.goalsSnapshot,
       preferences:      this.storage.prefsSnapshot,
-      customCategories: this.categories.custom,
+      customCategories: this.categories.storedEntries,
       loyaltyCards:     this.storage.loyaltyCardsSnapshot,
     };
   }

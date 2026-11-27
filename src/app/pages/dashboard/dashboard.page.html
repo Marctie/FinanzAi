@@ -6,8 +6,8 @@
         aria-label="Mostra o nascondi gli importi">
         <ion-icon [name]="(security.state$ | async)?.hideAmounts ? 'eye-off-outline' : 'eye-outline'" slot="icon-only"></ion-icon>
       </ion-button>
-      <ion-button routerLink="/tabs/insights" fill="clear" aria-label="Analisi e suggerimenti">
-        <ion-icon name="bulb-outline" slot="icon-only"></ion-icon>
+      <ion-button routerLink="/tabs/insights" fill="clear" aria-label="Analisi" data-testid="open-analysis">
+        <ion-icon name="stats-chart-outline" slot="icon-only"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -54,12 +54,15 @@
       <div>
         <p class="stat-label">Uscite</p>
         <p class="stat-value num">{{ formatCurrency(totalExpense) }}</p>
+        <p class="stat-delta" *ngIf="expenseDelta !== null" [class.up]="expenseDelta > 0" [class.down]="expenseDelta < 0">
+          {{ expenseDelta > 0 ? '+' : '' }}{{ expenseDelta }}% vs {{ prevMonthShort }}
+        </p>
       </div>
     </div>
   </div>
 
   <!-- AI Monthly Summary -->
-  <div class="section animate-in ai-summary" *ngIf="aiMonthlySummary">
+  <div class="section animate-in ai-summary" *ngIf="aiMonthlySummary && show('summary')">
     <div class="surface-card summary-card">
       <div class="summary-header">
         <ion-icon name="sparkles-outline" color="primary"></ion-icon>
@@ -70,29 +73,34 @@
   </div>
 
   <!-- Grafico Andamento 6 mesi -->
-  <div class="section animate-in" *ngIf="chartData.length">
-    <p class="section-title">Andamento 6 mesi</p>
+  <div class="section animate-in" *ngIf="chartData.length && show('trend')">
+    <p class="section-title">Andamento {{ layout.trendMonths }} mesi</p>
     <div class="surface-card chart-card">
       <canvas #barCanvas></canvas>
     </div>
   </div>
 
   <!-- Grafico Spese per Categoria -->
-  <div class="section animate-in" *ngIf="categorySlices.length">
-    <p class="section-title">Spese per categoria</p>
+  <div class="section animate-in" *ngIf="categorySlices.length && show('categories')">
+    <div class="section-header">
+      <p class="section-title" style="margin:0">Spese per categoria</p>
+      <ion-button routerLink="/tabs/insights" fill="clear" size="small" class="see-all-btn">
+        Analisi <ion-icon name="chevron-forward-outline" slot="end"></ion-icon>
+      </ion-button>
+    </div>
     <div class="surface-card chart-card donut-card">
       <canvas #donutCanvas></canvas>
     </div>
   </div>
 
   <!-- AI Insights -->
-  <div class="section animate-in" *ngIf="insights.length">
+  <div class="section animate-in" *ngIf="insights.length && show('insights')">
     <p class="section-title">Suggerimenti AI</p>
     <app-insight-card *ngFor="let insight of insights" [insight]="insight"></app-insight-card>
   </div>
 
   <!-- Transazioni recenti -->
-  <div class="section animate-in">
+  <div class="section animate-in" *ngIf="show('recent')">
     <div class="section-header">
       <p class="section-title" style="margin:0">Recenti</p>
       <ion-button routerLink="/tabs/transactions" fill="clear" size="small" class="see-all-btn">
@@ -118,6 +126,13 @@
         actionRoute="/tabs/add-transaction">
       </app-empty-state>
     </ng-template>
+  </div>
+
+  <div class="home-customize">
+    <ion-button fill="clear" size="small" (click)="customizeHome()" data-testid="customize-home">
+      <ion-icon name="options-outline" slot="start"></ion-icon>
+      Personalizza la Home
+    </ion-button>
   </div>
 
   <app-footer></app-footer>

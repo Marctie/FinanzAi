@@ -4,15 +4,16 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 import { RouterModule } from '@angular/router';
 import { CategoriesPage } from './categories.page';
-import { CategoryFormComponent } from './category-form/category-form.component';
+import { SharedModule } from '../../components/shared.module';
 
 @NgModule({
-  declarations: [CategoriesPage, CategoryFormComponent],
+  declarations: [CategoriesPage],
   imports: [
     CommonModule,
     ReactiveFormsModule,
     IonicModule,
     RouterModule.forChild([{ path: '', component: CategoriesPage }]),
+    SharedModule,
   ],
 })
 export class CategoriesPageModule {}

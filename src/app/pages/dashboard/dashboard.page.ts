@@ -1,5 +1,10 @@
 import { Component, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
-import { Chart, ChartConfiguration, registerables } from 'chart.js';
+import { ChartConfiguration } from 'chart.js';
+import { AlertController, ModalController } from '@ionic/angular';
+import { Router } from '@angular/router';
+import { Chart, baseScales, chartColors, euro } from '../../core/chart-theme';
+import { lastMonths, monthShort, monthlySeries, pctChange, periodFor, previousPeriod, inPeriod } from '../../core/analytics';
+import { CategoryDetailComponent } from '../../components/category-detail/category-detail.component';
 import { StorageService } from '../../services/storage.service';
 import { AnalyticsService, MonthlyStats } from '../../services/analytics.service';
 import { AiService, AiInsight } from '../../services/ai.service';
@@ -7,13 +12,22 @@ import { Transaction } from '../../models/transaction.model';
 import { CategoryService } from '../../services/category.service';
 import { BackupService } from '../../services/backup.service';
 import { SecurityService } from '../../services/security.service';
-import { isDarkActive } from '../../core/theme.util';
 
 const DEMO_BANNER_DISMISSED_KEY = 'finanzai_demo_banner_dismissed';
+const HOME_LAYOUT_KEY = 'finanzai_home_layout';
 
-Chart.register(...registerables);
+/** Sezioni della Home che si possono nascondere. */
+export const HOME_SECTIONS = [
+  { id: 'summary',    label: 'Riepilogo del mese' },
+  { id: 'trend',      label: 'Andamento' },
+  { id: 'categories', label: 'Spese per categoria' },
+  { id: 'insights',   label: 'Suggerimenti' },
+  { id: 'recent',     label: 'Movimenti recenti' },
+] as const;
+type HomeSection = typeof HOME_SECTIONS[number]['id'];
+interface HomeLayout { hidden: HomeSection[]; trendMonths: 6 | 12; }
 
-interface CategorySlice { name: string; emoji: string; amount: number; color: string; pct: number; }
+interface CategorySlice { id: string; name: string; emoji: string; amount: number; color: string; pct: number; }
 
 @Component({
   selector: 'app-dashboard',
@@ -41,6 +55,9 @@ export class DashboardPage implements OnInit, OnDestroy {
   isLoading = true;
   chartsReady = false;
   isDemoActive = false;
+  expenseDelta: number | null = null;
+  prevMonthShort = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString('it-IT', { month: 'short' });
+  layout: HomeLayout = { hidden: [], trendMonths: 6 };
 
   private barChart?:   Chart;
   private donutChart?: Chart;
@@ -52,7 +69,47 @@ export class DashboardPage implements OnInit, OnDestroy {
     private categorySvc: CategoryService,
     private backup:    BackupService,
     public  security:  SecurityService,
-  ) {}
+    private alertCtrl: AlertController,
+    private modalCtrl: ModalController,
+    private router:    Router,
+  ) {
+    try { Object.assign(this.layout, JSON.parse(localStorage.getItem(HOME_LAYOUT_KEY) || '{}')); } catch { /* preferenza facoltativa */ }
+  }
+
+  show(section: HomeSection): boolean { return !this.layout.hidden.includes(section); }
+
+  /** Scelta delle sezioni da mostrare in Home (preferenza salvata su questo dispositivo). */
+  async customizeHome(): Promise<void> {
+    const alert = await this.alertCtrl.create({
+      header: 'Personalizza la Home',
+      message: 'Scegli cosa vedere nella Home.',
+      inputs: [
+        ...HOME_SECTIONS.map(s => ({ type: 'checkbox' as const, label: s.label, value: s.id, checked: this.show(s.id) })),
+        { type: 'checkbox' as const, label: 'Andamento su 12 mesi (invece di 6)', value: 'trend12', checked: this.layout.trendMonths === 12 },
+      ],
+      buttons: [{ text: 'Annulla', role: 'cancel' }, { text: 'Salva', role: 'confirm' }],
+    });
+    await alert.present();
+    const { role, data } = await alert.onDidDismiss();
+    if (role !== 'confirm') return;
+    const chosen: string[] = data?.values ?? [];
+    this.layout = {
+      hidden: HOME_SECTIONS.map(s => s.id).filter(id => !chosen.includes(id)),
+      trendMonths: chosen.includes('trend12') ? 12 : 6,
+    };
+    try { localStorage.setItem(HOME_LAYOUT_KEY, JSON.stringify(this.layout)); } catch { /* ignorato */ }
+    this.destroyCharts();
+    this.refresh();
+    setTimeout(() => this.renderCharts(), 50);
+  }
+
+  async openCategory(id: string): Promise<void> {
+    const modal = await this.modalCtrl.create({
+      component: CategoryDetailComponent, componentProps: { categoryId: id },
+      breakpoints: [0, 0.92, 1], initialBreakpoint: 0.92,
+    });
+    await modal.present();
+  }
 
   ngOnInit(): void {
     const now = new Date();
@@ -93,7 +150,12 @@ export class DashboardPage implements OnInit, OnDestroy {
     this.balance      = this.totalIncome - this.totalExpense;
     this.forecast     = this.ai.forecastEndOfMonth(this.transactions);
     this.insights     = this.ai.generateInsights(this.transactions).slice(0, 2);
-    this.chartData    = this.analytics.getLast6MonthsStats(this.transactions);
+    this.chartData    = monthlySeries(this.transactions, lastMonths(this.layout.trendMonths))
+      .map(m => ({ income: m.income, expense: m.expense, balance: m.net, month: monthShort(m.month) }));
+    const period = periodFor('month');
+    const prev = previousPeriod(period);
+    const prevExpense = prev ? inPeriod(this.transactions, prev).filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0) : 0;
+    this.expenseDelta = pctChange(this.totalExpense, prevExpense);
     this.buildCategorySlices();
 
     // Redraw charts if already rendered
@@ -112,6 +174,7 @@ export class DashboardPage implements OnInit, OnDestroy {
       .map(([id, amount]) => {
         const cat = this.categorySvc.getCategoryById(id);
         return {
+          id,
           name:   cat?.name  ?? id,
           emoji:  cat?.emoji ?? '💸',
           color:  cat?.color ?? '#999',
@@ -131,56 +194,25 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   private renderBarChart(): void {
     if (!this.barCanvas?.nativeElement || !this.chartData.length) return;
-    const isDark = isDarkActive();
-    const gridColor  = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
-    const labelColor = isDark ? '#8ea3bb' : '#637085';
-
+    const c = chartColors();
     const cfg: ChartConfiguration<'bar'> = {
       type: 'bar',
       data: {
         labels:   this.chartData.map(d => d.month),
         datasets: [
-          {
-            label: 'Entrate',
-            data:  this.chartData.map(d => d.income),
-            backgroundColor: isDark ? '#34c77b' : '#1f9d57',
-            borderRadius: 6,
-            borderSkipped: false,
-          },
-          {
-            label: 'Uscite',
-            data:  this.chartData.map(d => d.expense),
-            backgroundColor: isDark ? '#ff6b5e' : '#d1453b',
-            borderRadius: 6,
-            borderSkipped: false,
-          },
+          { label: 'Entrate', data: this.chartData.map(d => d.income), backgroundColor: c.income, borderRadius: 6, borderSkipped: false, maxBarThickness: 20 },
+          { label: 'Uscite', data: this.chartData.map(d => d.expense), backgroundColor: c.expense, borderRadius: 6, borderSkipped: false, maxBarThickness: 20 },
         ],
       },
       options: {
         responsive: true,
         maintainAspectRatio: true,
+        interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: {
-            position: 'bottom',
-            labels: { color: labelColor, boxWidth: 12, padding: 16, font: { family: 'Work Sans', size: 11 } },
-          },
-          tooltip: {
-            callbacks: {
-              label: ctx => ` €${(ctx.raw as number).toLocaleString('it-IT', { minimumFractionDigits: 0 })}`,
-            },
-          },
+          legend: { position: 'bottom', labels: { color: c.label, boxWidth: 12, padding: 16, font: { family: c.font, size: 11 } } },
+          tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${euro(ctx.raw as number)}` } },
         },
-        scales: {
-          x: { grid: { display: false }, ticks: { color: labelColor, font: { family: 'Work Sans', size: 11 } } },
-          y: {
-            grid: { color: gridColor },
-            ticks: {
-              color: labelColor,
-              font: { family: 'Work Sans', size: 10 },
-              callback: v => `€${(v as number / 1000).toFixed(0)}k`,
-            },
-          },
-        },
+        scales: baseScales(c),
       },
     };
     this.barChart = new Chart(this.barCanvas.nativeElement, cfg);
@@ -188,9 +220,7 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   private renderDonutChart(): void {
     if (!this.donutCanvas?.nativeElement || !this.categorySlices.length) return;
-    const isDark = isDarkActive();
-    const labelColor = isDark ? '#8ea3bb' : '#637085';
-
+    const c = chartColors();
     const cfg: ChartConfiguration<'doughnut'> = {
       type: 'doughnut',
       data: {
@@ -199,22 +229,22 @@ export class DashboardPage implements OnInit, OnDestroy {
           data:            this.categorySlices.map(s => s.amount),
           backgroundColor: this.categorySlices.map(s => s.color),
           borderWidth: 2,
-          borderColor: isDark ? '#141d2b' : '#ffffff',
+          borderColor: c.surface,
           hoverOffset: 6,
         }],
       },
       options: {
         responsive: true,
         cutout: '68%',
+        onClick: (_e, els) => { const s = this.categorySlices[els[0]?.index]; if (s) this.openCategory(s.id); },
         plugins: {
           legend: {
             position: 'bottom',
-            labels: { color: labelColor, boxWidth: 12, padding: 12, font: { family: 'Work Sans', size: 11 } },
+            labels: { color: c.label, boxWidth: 12, padding: 12, font: { family: c.font, size: 11 } },
+            onClick: (_e, item) => { const s = this.categorySlices[item.index ?? -1]; if (s) this.openCategory(s.id); },
           },
           tooltip: {
-            callbacks: {
-              label: ctx => ` €${(ctx.raw as number).toLocaleString('it-IT', { minimumFractionDigits: 2 })} (${this.categorySlices[ctx.dataIndex].pct}%)`,
-            },
+            callbacks: { label: ctx => ` ${euro(ctx.raw as number)} (${this.categorySlices[ctx.dataIndex].pct}%)` },
           },
         },
       },
@@ -237,7 +267,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   onTransactionDeleted(id: string): void { this.storage.deleteTransaction(id); }
   onTransactionEdited(id: string): void  {
     const tx = this.storage.transactionsSnapshot.find(t => t.id === id);
-    if (tx) window.location.href = `/tabs/add-transaction?id=${id}`;
+    if (tx) this.router.navigate(['/tabs/add-transaction'], { queryParams: { id } });
   }
 
   get balanceSign(): string { return this.balance >= 0 ? '+' : ''; }

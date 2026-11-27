@@ -5,35 +5,49 @@
     </ion-buttons>
     <ion-title>Categorie</ion-title>
   </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment [value]="type" (ionChange)="setType($event)" mode="ios">
+      <ion-segment-button value="expense" data-testid="cat-tab-expense"><ion-label>Uscite</ion-label></ion-segment-button>
+      <ion-segment-button value="income" data-testid="cat-tab-income"><ion-label>Entrate</ion-label></ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <div class="settings-group animate-in">
-    <p class="section-title">Uscite</p>
-    <ion-list class="surface-card" lines="inset">
-      <ion-item *ngFor="let cat of expenseCategories" [button]="cat.isCustom" detail="false" (click)="editCategory(cat)">
-        <span slot="start" class="cat-emoji" [style.background]="cat.color + '22'">{{ cat.emoji }}</span>
-        <ion-label>{{ cat.name }}</ion-label>
-        <ion-note *ngIf="!cat.isCustom" slot="end">Predefinita</ion-note>
-        <ion-icon *ngIf="cat.isCustom" name="chevron-forward-outline" slot="end" color="medium"></ion-icon>
-      </ion-item>
-    </ion-list>
+  <p class="hint cat-hint">Tocca una categoria per cambiarne nome, icona, colore e parole chiave, nasconderla o unirla a un'altra.
+    Vale anche per le predefinite.</p>
+
+  <div class="filter-chips cat-sort">
+    <ion-chip [class.active]="sort === 'default'" (click)="setSort('default')">Ordine standard</ion-chip>
+    <ion-chip [class.active]="sort === 'usage'" (click)="setSort('usage')" data-testid="cat-sort-usage">Più usate</ion-chip>
+    <ion-chip [class.active]="sort === 'name'" (click)="setSort('name')">A–Z</ion-chip>
   </div>
 
   <div class="settings-group animate-in">
-    <p class="section-title">Entrate</p>
     <ion-list class="surface-card" lines="inset">
-      <ion-item *ngFor="let cat of incomeCategories" [button]="cat.isCustom" detail="false" (click)="editCategory(cat)">
-        <span slot="start" class="cat-emoji" [style.background]="cat.color + '22'">{{ cat.emoji }}</span>
-        <ion-label>{{ cat.name }}</ion-label>
-        <ion-note *ngIf="!cat.isCustom" slot="end">Predefinita</ion-note>
-        <ion-icon *ngIf="cat.isCustom" name="chevron-forward-outline" slot="end" color="medium"></ion-icon>
+      <ion-item *ngFor="let r of rows; trackBy: trackRow" button detail="false" (click)="editCategory(r.cat)"
+        [class.cat-hidden]="r.cat.hidden" [attr.data-cat]="r.cat.id">
+        <span slot="start" class="cat-emoji" [style.background]="r.cat.color + '22'">{{ r.cat.emoji }}</span>
+        <ion-label>
+          <h3>{{ r.cat.name }}</h3>
+          <p>
+            <ng-container *ngIf="r.count; else none">{{ r.count }} mov. · {{ r.total | money }}</ng-container>
+            <ng-template #none>Nessun movimento</ng-template>
+          </p>
+        </ion-label>
+        <span slot="end" class="cat-badges">
+          <span class="cat-badge" *ngIf="r.cat.hidden">Nascosta</span>
+          <span class="cat-badge" *ngIf="r.cat.isCustom">Tua</span>
+          <span class="cat-badge" *ngIf="r.cat.modified">Modificata</span>
+          <ion-icon name="chevron-forward-outline" color="medium"></ion-icon>
+        </span>
       </ion-item>
     </ion-list>
+    <p class="hint" *ngIf="hiddenCount">{{ hiddenCount }} nascost{{ hiddenCount === 1 ? 'a' : 'e' }}: non compai{{ hiddenCount === 1 ? 'e' : 'ono' }} quando registri un movimento.</p>
   </div>
 
   <ion-fab vertical="bottom" horizontal="end" slot="fixed">
-    <ion-fab-button (click)="addCategory()" color="primary">
+    <ion-fab-button (click)="addCategory()" color="primary" aria-label="Nuova categoria" data-testid="cat-add">
       <ion-icon name="add-outline"></ion-icon>
     </ion-fab-button>
   </ion-fab>

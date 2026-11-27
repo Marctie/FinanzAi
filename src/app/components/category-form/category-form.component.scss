@@ -1,0 +1,34 @@
+.segment-row { display: flex; gap: 8px; margin: 14px 0; }
+.segment-opt {
+  flex: 1; padding: 10px; border-radius: 10px; border: 1px solid rgba(128, 128, 128, .3);
+  background: transparent; color: var(--ion-text-color); font-weight: 500;
+  &.active { background: var(--ion-color-primary); border-color: var(--ion-color-primary); color: #fff; }
+}
+.picker-label { font-size: 13px; font-weight: 600; color: var(--text-muted); margin: 18px 0 8px; }
+.emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; }
+.emoji-opt {
+  font-size: 21px; aspect-ratio: 1; border-radius: 12px; border: 2px solid transparent;
+  background: var(--surface-alt); line-height: 1; padding: 0;
+  &.active { border-color: var(--ion-color-primary); background: var(--color-primary-soft); }
+}
+.emoji-free { margin-top: 8px; }
+.color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 10px; }
+.color-opt {
+  position: relative; aspect-ratio: 1; border-radius: 50%; border: 3px solid transparent; padding: 0;
+  &.active { border-color: var(--ion-text-color); }
+}
+.color-custom {
+  display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer;
+  background: conic-gradient(#e74c3c, #f1c40f, #27ae60, #3498db, #9b59b6, #e74c3c);
+  ion-icon { font-size: 18px; color: #fff; }
+  input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+}
+.preview-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 10px; }
+.preview-icon {
+  width: 52px; height: 52px; border-radius: 16px; font-size: 28px;
+  display: flex; align-items: center; justify-content: center;
+}
+.preview-badge { padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 15px; }
+.cat-usage { text-align: center; font-size: 13px; color: var(--text-muted); margin: 0 0 14px; }
+.link-btn { border: 0; background: none; color: var(--color-primary); font-weight: 600; padding: 0 4px; }
+.cat-actions { margin-top: 24px; display: flex; flex-direction: column; gap: 4px; }

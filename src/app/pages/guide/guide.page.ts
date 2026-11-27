@@ -34,7 +34,15 @@ export class GuidePage {
       items: [
         {
           q: 'Posso creare categorie personalizzate?',
-          a: 'Sì. Vai in Altro → Gestisci categorie → "+" in basso a destra. Scegli nome, tipo (entrata/uscita), un\'emoji e un colore. Le categorie predefinite non si possono modificare o eliminare, solo quelle create da te.',
+          a: 'Sì. Vai in Altro → Categorie → "+" in basso a destra. Scegli nome, tipo (entrata/uscita), un\'icona (anche un\'emoji qualsiasi), un colore (anche personalizzato) e, se vuoi, delle parole chiave per il suggerimento automatico.',
+        },
+        {
+          q: 'Posso modificare anche le categorie predefinite?',
+          a: 'Sì: tocca una categoria qualsiasi per cambiarne nome, icona, colore e parole chiave. "Ripristina l\'originale" la riporta com\'era. Le predefinite non si eliminano, ma puoi nasconderle: non compaiono più quando registri un movimento, mentre quelli già registrati restano.',
+        },
+        {
+          q: 'Ho categorie doppie dopo l\'importazione: come le unisco?',
+          a: 'Apri la categoria da togliere → "Unisci in un\'altra categoria" e scegli quella da tenere: tutti i movimenti (e il budget) passano lì. Se elimini una categoria che contiene movimenti, l\'app ti chiede dove spostarli, così non se ne perde nessuno.',
         },
       ],
     },
@@ -62,6 +70,18 @@ export class GuidePage {
       icon: 'stats-chart-outline',
       title: 'Analisi e insight',
       items: [
+        {
+          q: 'Cosa trovo nella pagina Analisi?',
+          a: 'Dall\'icona del grafico in alto nella Home. Scegli il periodo (mese, 3 o 6 mesi, anno o tutto) e scorri avanti e indietro con le frecce. Vedi uscite, entrate, risparmio e media al giorno con il confronto con il periodo precedente, l\'andamento, le categorie (a ciambella o a barre), il calendario della spesa giorno per giorno, i giorni della settimana in cui spendi di più, dove spendi di più, le spese più grandi, le spese in valuta estera e i metodi di pagamento.',
+        },
+        {
+          q: 'Come vedo l\'andamento di una categoria?',
+          a: 'Tocca una categoria nell\'Analisi (o una fetta del grafico in Home): si apre la sua scheda con gli ultimi 12 mesi, la media mensile, dove spendi di più in quella categoria e gli ultimi movimenti. "Vedi tutti i movimenti" li mostra nella scheda Movimenti.',
+        },
+        {
+          q: 'Posso scegliere cosa vedere nella Home?',
+          a: 'Sì: in fondo alla Home tocca "Personalizza la Home" e scegli quali sezioni mostrare (riepilogo, andamento, categorie, suggerimenti, movimenti recenti) e se vedere l\'andamento su 6 o 12 mesi.',
+        },
         {
           q: 'Da dove vengono i suggerimenti e le previsioni?',
           a: 'La Home mostra un riepilogo del mese, l\'andamento degli ultimi 6 mesi e la ripartizione per categoria. Gli insight (es. transazioni ricorrenti, previsione di fine mese) sono calcolati interamente sul tuo dispositivo con semplici regole matematiche — nessun dato lascia mai il telefono.',

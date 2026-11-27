@@ -6,22 +6,24 @@
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Web app / PWA iPhone (https://marctie.github.io/FinanzAi/) | **1.3.0** | ✅ pubblicata (deploy automatico a ogni push su `main`) |
-| Android (Play Store, `com.finanzai.app`) | 1.1.x sullo store; codice a 1.3.0 (versionCode 6) | ⏸️ APK/AAB 1.2/1.3 non generati (non richiesti) |
-| Privacy policy (https://marctie.github.io/FinanzAI-Privacy/) | aggiornata alla 1.3.0 | ✅ online (pagine in `docs/` del repo privacy) |
+| Web app / PWA iPhone (https://marctie.github.io/FinanzAi/) | **1.4.0** | ✅ pubblicata (deploy automatico a ogni push su `main`) |
+| Android (Play Store, `com.finanzai.app`) | 1.1.x sullo store; codice a 1.4.0 (versionCode 7) | ⏸️ APK/AAB 1.2–1.4 non generati (non richiesti) |
+| Privacy policy (https://marctie.github.io/FinanzAI-Privacy/) | 1.3.0 (la 1.4.0 non cambia i dati trattati) | ✅ online (pagine in `docs/` del repo privacy) |
 
 **Ultime versioni**
 - **1.2.0** — dati personali solo sul dispositivo e cifrati (AES-256-GCM), PIN/password con blocco automatico, backup
   cifrati (file e cloud su richiesta), CSP, nuovo design per iPhone.
 - **1.3.0** — spese in valuta estera con cambio BCE del giorno, cambio manuale, valuta ricordata, uso offline.
+- **1.4.0** — pagina Analisi completa (periodi, confronti, calendario, giorni della settimana, dove spendi, valute,
+  metodi di pagamento), scheda di ogni categoria, categorie predefinite modificabili/nascondibili, unione di categorie,
+  Home personalizzabile.
 
 **Prima di pubblicare la 1.2/1.3 su Play Store**: aggiornare la sezione "Sicurezza dei dati" della Play Console (i dati
 finanziari non vengono più raccolti dal server, salvo il backup cifrato facoltativo; nuova connessione a frankfurter.dev
 per i cambi, solo sigla valuta e data).
 
-**Idee proposte, non ancora decise**: sblocco con Face ID / Touch ID (WebAuthn PRF); riepilogo spese di viaggio per
-valuta; **widget per la schermata Home di iPhone** — non possibili per una PWA, richiedono un'app iOS nativa
-(Capacitor iOS + estensione WidgetKit, Mac con Xcode, account Apple Developer 99 $/anno): analisi nel CHATLOG del 27/11.
+**Idee proposte, non ancora decise**: sblocco con Face ID / Touch ID (WebAuthn PRF); budget per periodo personalizzato;
+sottocategorie. **Widget iPhone: idea abbandonata dall'utente** (richiederebbero un'app iOS nativa).
 
 ## Backlog — prossime funzionalità richieste dall'utente (non ancora implementate)
 

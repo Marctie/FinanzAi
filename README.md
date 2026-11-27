@@ -3,7 +3,7 @@
 App di finanza personale (Angular 20 + Ionic 8 + Capacitor 8) per **Android** (Play Store, `com.finanzai.app`) e come
 **web app installabile su iPhone** (PWA su GitHub Pages: https://marctie.github.io/FinanzAi/).
 
-**Versione attuale: 1.3.0** (Android versionCode 6) · storico in [docs/CHATLOG.md](docs/CHATLOG.md) ·
+**Versione attuale: 1.4.0** (Android versionCode 7) · storico in [docs/CHATLOG.md](docs/CHATLOG.md) ·
 **manuale d'uso** in [docs/MANUALE.md](docs/MANUALE.md) · stato in [docs/STATO_PUBBLICAZIONE.md](docs/STATO_PUBBLICAZIONE.md)
 
 ## Funzioni
@@ -15,6 +15,16 @@ App di finanza personale (Angular 20 + Ionic 8 + Capacitor 8) per **Android** (P
   il cambio ufficiale BCE del giorno della spesa (api.frankfurter.dev: si inviano solo sigla e data), cambio modificabile a
   mano, ultima valuta ricordata, cambi salvati cifrati sul telefono per l'uso offline. Importi dell'app sempre in euro;
   sulla spesa `original: { amount, currency, rate, rateDate, manual? }`. Logica in `core/currency.ts` e `services/fx.service.ts`.
+- **Analisi** (1.4.0, `pages/insights`): periodi mese / 3 mesi / 6 mesi / anno / tutto con frecce, confronto con il
+  periodo precedente (stessi giorni se in corso, solo se coperto dai dati), spesa cumulata del mese contro il mese prima,
+  andamento mensile con saldo, categorie a ciambella o a barre con variazione, calendario giorno per giorno, media per
+  giorno della settimana, dove spendi di più (titoli raggruppati), spese più grandi, valute estere, metodi di pagamento.
+  Calcoli puri in `core/analytics.ts`, colori e assi dei grafici in `core/chart-theme.ts`, stili in `theme/analytics.scss`.
+  **Scheda categoria** (`components/category-detail`): 12 mesi con media, dove spendi, ultimi movimenti.
+- **Categorie personalizzabili** (1.4.0): anche le predefinite (nome, icona, colore, parole chiave; salvate come
+  "modifiche" nello stesso elenco cifrato delle personalizzate, quindi compatibili con i backup), nascoste nella scelta,
+  unione di due categorie e spostamento dei movimenti quando se ne elimina una (`services/category-editor.service.ts`,
+  `StorageService.reassignCategory`). **Home personalizzabile** (sezioni visibili, andamento 6/12 mesi).
 - **Backup cifrati con password**: su file (su iPhone "Salva su File") e, con l'account, **sul cloud solo su richiesta**
   e cifrati end-to-end (il server riceve solo dati illeggibili).
 - **Account facoltativo** (Supabase Auth) su web e Android, con **codice di recupero** della password (non serve email).
@@ -47,6 +57,7 @@ App di finanza personale (Angular 20 + Ionic 8 + Capacitor 8) per **Android** (P
 | 8 | Test E2E, privacy policy, Sicurezza dei dati | ✅ |
 | 9 | 1.2.0: dati solo locali e cifrati, PIN, backup cifrati, CSP, nuovo design per iPhone | ✅ |
 | 10 | 1.3.0: spese in valuta estera con cambio BCE | ✅ |
+| 11 | 1.4.0: Analisi completa, scheda categoria, categorie e Home personalizzabili | ✅ |
 
 ## Struttura
 
@@ -190,6 +201,8 @@ cd android; .\gradlew.bat bundleRelease assembleRelease    # AAB per il Play Sto
 - **Sicurezza** (solo locale, nessun account): `node tests/e2e/security.e2e.mjs` (migrazione dei dati in chiaro,
   tema, importi nascosti, PIN con riavvio e PIN sbagliato, backup cifrato da file, CSP senza violazioni).
 - **Barra in basso**: `node tests/e2e/tabs.e2e.mjs`.
+- **Analisi e categorie**: `node tests/e2e/analytics.e2e.mjs` (periodi, confronti, scheda categoria, rinomina/nascondi/unisci,
+  Home personalizzata, dati sempre cifrati, nessun errore).
 - **Valute**: `node tests/e2e/fx.e2e.mjs` (sterline con cambio BCE, cambio manuale, valuta ricordata, offline, CSP).
 - Alla fine: `npm run test:cleanup` cancella gli utenti `@example.org`, i loro wallet ed eventi.
 

@@ -104,6 +104,27 @@ export class StorageService {
     this.transactions$.next(list);
   }
 
+  /** Sposta tutti i movimenti (e il budget) di una categoria in un'altra. Restituisce quanti movimenti ha spostato. */
+  reassignCategory(fromId: string, toId: string): number {
+    if (fromId === toId) return 0;
+    let moved = 0;
+    const list = this.transactions$.value.map(t => t.category === fromId ? (moved++, { ...t, category: toId }) : t);
+    if (moved) {
+      this.save(KEYS.transactions, list);
+      this.transactions$.next(list);
+    }
+    const budgets = this.budgets$.value;
+    if (budgets.some(b => b.categoryId === fromId)) {
+      const hasTarget = budgets.some(b => b.categoryId === toId);
+      const next = hasTarget
+        ? budgets.filter(b => b.categoryId !== fromId)
+        : budgets.map(b => b.categoryId === fromId ? { ...b, categoryId: toId } : b);
+      this.save(KEYS.budgets, next);
+      this.budgets$.next(next);
+    }
+    return moved;
+  }
+
   // ─── Budgets ───────────────────────────────────────────────────────────────
   saveBudget(budget: Budget): void {
     const existing = this.budgets$.value.findIndex(b => b.id === budget.id);
