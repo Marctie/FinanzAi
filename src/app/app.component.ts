@@ -10,12 +10,15 @@ import { WalletService } from './services/wallet.service';
 import { CategoryService } from './services/category.service';
 import { NotificationService } from './services/notification.service';
 import { TelemetryService } from './services/telemetry.service';
+import { SecurityService } from './services/security.service';
 import { OnboardingComponent } from './components/onboarding/onboarding.component';
 import { RecoveryCodeComponent } from './components/recovery-code/recovery-code.component';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { App } from '@capacitor/app';
 import { SplashScreen } from '@capacitor/splash-screen';
+import { secureStore } from './core/secure-store';
+import { isDarkActive } from './core/theme.util';
 
 @Component({
   selector: 'app-root',
@@ -35,10 +38,13 @@ export class AppComponent implements OnInit {
     private categories: CategoryService,
     private notifications: NotificationService,
     private telemetry: TelemetryService,
+    // Creato subito: applica la modalità "importi nascosti" salvata.
+    private security: SecurityService,
   ) {}
 
   async ngOnInit(): Promise<void> {
     this.theme.init();
+    this.removeLegacySyncCopies();
     await this.storage.init();
     this.backup.autoBackup();
     this.initNativePlugins();
@@ -108,7 +114,7 @@ export class AppComponent implements OnInit {
 
     // Osserva i cambi di tema per aggiornare la status bar
     const observer = new MutationObserver(() => this.syncStatusBar());
-    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
     // Hardware back button Android: chiude modals o esce dall'app
     App.addListener('backButton', async ({ canGoBack }) => {
@@ -123,12 +129,18 @@ export class AppComponent implements OnInit {
     });
   }
 
+  /**
+   * Fino alla 1.1.2 i dati personali si sincronizzavano da soli e il dispositivo ne teneva una copia "base" per
+   * l'unione a tre vie. Dalla 1.2.0 non servono più: si eliminano (contenevano i movimenti).
+   */
+  private removeLegacySyncCopies(): void {
+    for (const k of ['finanzai_sync_base', 'finanzai_sync_owner', 'finanzai_sync_dirty']) secureStore.removeItem(k);
+  }
+
   private syncStatusBar(): void {
-    const dark =
-      document.body.classList.contains('ion-palette-dark') ||
-      window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const dark = isDarkActive();
     StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light });
-    StatusBar.setBackgroundColor({ color: dark ? '#0d1520' : '#ffffff' });
+    StatusBar.setBackgroundColor({ color: dark ? '#0b111b' : '#f4f6fa' });
   }
 
   private async showOnboarding(): Promise<void> {

@@ -1,138 +1,137 @@
 .demo-banner {
   background: var(--surface);
   border: 1px dashed var(--color-warning);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 14px 16px;
   margin-bottom: 16px;
 }
 .demo-banner-title { font-size: 14px; font-weight: 700; margin: 0 0 2px; }
-.demo-banner-subtitle { font-size: 12.5px; color: var(--text-muted); margin: 0; line-height: 1.4; }
+.demo-banner-subtitle { font-size: 13px; color: var(--text-muted); margin: 0; line-height: 1.4; }
 .demo-banner-actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 4px;
   margin-top: 8px;
-  ion-button { --padding-start: 10px; --padding-end: 10px; font-size: 12px; margin: 0; }
+  ion-button { --padding-start: 12px; --padding-end: 12px; font-size: 13px; margin: 0; }
 }
 
 .saldo-banner {
-  background: linear-gradient(135deg, var(--color-primary) 0%, #2e85c8 100%);
-  border-radius: 20px;
-  padding: 24px 20px;
-  margin-bottom: 16px;
+  background: var(--hero-gradient);
+  border-radius: 24px;
+  padding: 22px 22px 20px;
+  margin-bottom: 14px;
   color: #fff;
   position: relative;
   overflow: hidden;
+  box-shadow: var(--shadow-float);
 
   &::after {
     content: '';
     position: absolute;
-    top: -40px; right: -40px;
-    width: 160px; height: 160px;
+    top: -60px; right: -50px;
+    width: 200px; height: 200px;
     border-radius: 50%;
-    background: rgba(255,255,255,0.08);
+    background: radial-gradient(circle, rgba(255,255,255,.16), rgba(255,255,255,0) 70%);
     pointer-events: none;
   }
 }
 
-.saldo-label  { font-size: 13px; opacity: 0.8; margin: 0 0 2px; }
-.saldo-month  { font-size: 13px; opacity: 0.7; margin: 0 0 12px; text-transform: capitalize; }
+.saldo-label  { font-size: 13px; font-weight: 500; opacity: 0.85; margin: 0; }
+.saldo-month  { font-size: 13px; opacity: 0.7; margin: 0 0 10px; text-transform: capitalize; }
 .saldo-amount {
   font-family: var(--font-display);
-  font-size: clamp(28px, 10vw, 42px);
+  font-size: clamp(36px, 12vw, 48px);
   font-weight: 400;
   color: #fff;
   margin: 0 0 8px;
-  line-height: 1.1;
-  &.negative { color: #ffd5d0; }
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  &.negative { color: #ffd9d4; }
 }
 .saldo-forecast {
-  font-size: 12px; opacity: 0.75; margin: 0;
-  strong { opacity: 1; font-weight: 600; }
+  display: inline-block;
+  font-size: 12.5px;
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 100px;
+  background: rgba(255,255,255,.16);
+  strong { font-weight: 700; }
 }
 
 .quick-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
 }
 
 .stat-card {
   background: var(--surface);
-  border-radius: 16px;
-  padding: 16px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 14px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
 
-  ion-icon { font-size: 28px; flex-shrink: 0; }
+  ion-icon { font-size: 30px; flex-shrink: 0; }
   &.income  ion-icon { color: var(--color-positive); }
   &.expense ion-icon { color: var(--color-negative); }
+  > div { min-width: 0; }
 }
 
 .stat-label {
   font-size: 11px;
   color: var(--text-muted);
   margin: 0 0 2px;
-  font-weight: 500;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
 }
 
 .stat-value {
-  font-size: 16px;
+  font-size: clamp(14px, 4.4vw, 17px);
   font-weight: 700;
   margin: 0;
   color: var(--ion-text-color);
+  white-space: nowrap;
 }
 
-.section { margin-bottom: 24px; }
+.section { margin-bottom: 22px; }
 
 .section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .see-all-btn {
   --color: var(--color-primary);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   margin: 0;
   height: auto;
 }
 
-// AI Summary
-.ai-summary { margin-bottom: 24px; }
-
+.ai-summary { margin-bottom: 22px; }
 .summary-card { padding: 14px 16px; }
-
 .summary-header {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-primary);
   ion-icon { font-size: 16px; }
 }
+.summary-text { font-size: 14.5px; color: var(--ion-text-color); margin: 0; line-height: 1.55; }
 
-.summary-text {
-  font-size: 14px;
-  color: var(--ion-text-color);
-  margin: 0;
-  line-height: 1.6;
-}
-
-// Charts
 .chart-card {
-  padding: 16px;
+  padding: 14px;
   canvas { max-height: 220px; }
 }
-
-.donut-card {
-  canvas { max-height: 240px; }
-}
+.donut-card canvas { max-height: 260px; }

@@ -1,126 +1,173 @@
-// ─── Typography ───────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════════════════
+// FinanzAI — design token
+// Il tema scuro si attiva con `html.ion-palette-dark` (impostata da core/theme.util.ts: scelta manuale oppure
+// "Automatico" che segue iOS/Android). È lo stesso selettore della palette scura di Ionic (dark.class.css).
+// ═══════════════════════════════════════════════════════════════════════════════
+
 :root {
+  // ─── Tipografia ─────────────────────────────────────────────────────────────
   --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
-  --font-body: 'Work Sans', system-ui, -apple-system, sans-serif;
-
-  // ─── Brand Palette ──────────────────────────────────────────────────────────
-  --color-primary:  #1b6ca8;
-  --color-positive: #27ae60;
-  --color-negative: #c0392b;
-  --color-warning:  #f39c12;
-
-  // ─── Ionic Primary ──────────────────────────────────────────────────────────
-  --ion-color-primary:             #1b6ca8;
-  --ion-color-primary-rgb:         27, 108, 168;
-  --ion-color-primary-contrast:    #ffffff;
-  --ion-color-primary-contrast-rgb:255, 255, 255;
-  --ion-color-primary-shade:       #185f94;
-  --ion-color-primary-tint:        #327bb1;
-
-  // ─── Ionic Success ──────────────────────────────────────────────────────────
-  --ion-color-success:             #27ae60;
-  --ion-color-success-rgb:         39, 174, 96;
-  --ion-color-success-contrast:    #ffffff;
-  --ion-color-success-contrast-rgb:255, 255, 255;
-  --ion-color-success-shade:       #239855;
-  --ion-color-success-tint:        #3db670;
-
-  // ─── Ionic Warning ──────────────────────────────────────────────────────────
-  --ion-color-warning:             #f39c12;
-  --ion-color-warning-rgb:         243, 156, 18;
-  --ion-color-warning-contrast:    #ffffff;
-  --ion-color-warning-contrast-rgb:255, 255, 255;
-  --ion-color-warning-shade:       #d68910;
-  --ion-color-warning-tint:        #f4a62a;
-
-  // ─── Ionic Danger ───────────────────────────────────────────────────────────
-  --ion-color-danger:              #c0392b;
-  --ion-color-danger-rgb:          192, 57, 43;
-  --ion-color-danger-contrast:     #ffffff;
-  --ion-color-danger-contrast-rgb: 255, 255, 255;
-  --ion-color-danger-shade:        #a93226;
-  --ion-color-danger-tint:         #c64f40;
-
-  // ─── Ionic Medium / Dark ────────────────────────────────────────────────────
-  --ion-color-medium:              #8fa3ba;
-  --ion-color-medium-rgb:          143, 163, 186;
-  --ion-color-medium-contrast:     #ffffff;
-  --ion-color-medium-shade:        #7d8fa4;
-  --ion-color-medium-tint:         #9aacc1;
-
-  --ion-color-dark:                #1a2332;
-  --ion-color-dark-rgb:            26, 35, 50;
-  --ion-color-dark-contrast:       #ffffff;
-  --ion-color-dark-shade:          #171f2c;
-  --ion-color-dark-tint:           #313947;
-
-  --ion-color-light:               #f7f9fb;
-  --ion-color-light-rgb:           247, 249, 251;
-  --ion-color-light-contrast:      #1a2332;
-  --ion-color-light-shade:         #d9dbdd;
-  --ion-color-light-tint:          #f8fafb;
-
-  // ─── Font ───────────────────────────────────────────────────────────────────
+  --font-body: 'Work Sans', -apple-system, system-ui, 'Segoe UI', sans-serif;
   --ion-font-family: var(--font-body);
+
+  // ─── Forme e spazi ──────────────────────────────────────────────────────────
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --page-pad: 20px;
+  --tab-bar-height: 58px;
+
+  // ─── Colori del marchio (chiaro) ────────────────────────────────────────────
+  --color-primary:  #1b6ca8;
+  --color-primary-soft: rgba(27, 108, 168, 0.10);
+  --color-positive: #1f9d57;
+  --color-negative: #d1453b;
+  --color-warning:  #e08a00;
+  --hero-gradient:  linear-gradient(135deg, #17619a 0%, #2584c9 60%, #3a9ad9 100%);
+
+  // ─── Superfici (chiaro) ─────────────────────────────────────────────────────
+  --ion-background-color:      #f4f6fa;
+  --ion-background-color-rgb:  244, 246, 250;
+  --ion-text-color:            #0f1a2a;
+  --ion-text-color-rgb:        15, 26, 42;
+  --ion-toolbar-background:    #f4f6fa;
+  --ion-toolbar-border-color:  transparent;
+  --ion-tab-bar-background:    #ffffff;
+  --ion-tab-bar-border-color:  rgba(15, 26, 42, 0.08);
+  --ion-card-background:       #ffffff;
+  --ion-item-background:       #ffffff;
+  --ion-border-color:          #e3e8ef;
+
+  --surface:       #ffffff;
+  --surface-alt:   #eef2f7;
+  --border-color:  #e3e8ef;
+  --text-muted:    #637085;
+  --shadow-card:   0 1px 2px rgba(15, 26, 42, 0.04), 0 6px 20px rgba(15, 26, 42, 0.05);
+  --shadow-float:  0 8px 24px rgba(27, 108, 168, 0.28);
+  --tab-bar-shadow: 0 -1px 0 rgba(15, 26, 42, 0.06);
+
+  // ─── Colori Ionic ───────────────────────────────────────────────────────────
+  --ion-color-primary:              #1b6ca8;
+  --ion-color-primary-rgb:          27, 108, 168;
+  --ion-color-primary-contrast:     #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade:        #185f94;
+  --ion-color-primary-tint:         #327bb1;
+
+  --ion-color-success:              #1f9d57;
+  --ion-color-success-rgb:          31, 157, 87;
+  --ion-color-success-contrast:     #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade:        #1b8a4d;
+  --ion-color-success-tint:         #35a768;
+
+  --ion-color-warning:              #e08a00;
+  --ion-color-warning-rgb:          224, 138, 0;
+  --ion-color-warning-contrast:     #ffffff;
+  --ion-color-warning-contrast-rgb: 255, 255, 255;
+  --ion-color-warning-shade:        #c57900;
+  --ion-color-warning-tint:         #e3961a;
+
+  --ion-color-danger:               #d1453b;
+  --ion-color-danger-rgb:           209, 69, 59;
+  --ion-color-danger-contrast:      #ffffff;
+  --ion-color-danger-contrast-rgb:  255, 255, 255;
+  --ion-color-danger-shade:         #b83d34;
+  --ion-color-danger-tint:          #d6584f;
+
+  --ion-color-medium:               #7b8aa0;
+  --ion-color-medium-rgb:           123, 138, 160;
+  --ion-color-medium-contrast:      #ffffff;
+  --ion-color-medium-contrast-rgb:  255, 255, 255;
+  --ion-color-medium-shade:         #6c798d;
+  --ion-color-medium-tint:          #8896aa;
+
+  --ion-color-dark:                 #0f1a2a;
+  --ion-color-dark-rgb:             15, 26, 42;
+  --ion-color-dark-contrast:        #ffffff;
+  --ion-color-dark-contrast-rgb:    255, 255, 255;
+  --ion-color-dark-shade:           #0d1725;
+  --ion-color-dark-tint:            #27313f;
+
+  --ion-color-light:                #f4f6fa;
+  --ion-color-light-rgb:            244, 246, 250;
+  --ion-color-light-contrast:       #0f1a2a;
+  --ion-color-light-contrast-rgb:   15, 26, 42;
+  --ion-color-light-shade:          #d7d8dc;
+  --ion-color-light-tint:           #f5f7fb;
 }
 
-// ─── Light Mode ───────────────────────────────────────────────────────────────
-:root {
-  --ion-background-color:          #f0f4f8;
-  --ion-background-color-rgb:      240, 244, 248;
-  --ion-text-color:                #1a2332;
-  --ion-text-color-rgb:            26, 35, 50;
-  --ion-card-background:           #ffffff;
-  --ion-item-background:           #ffffff;
-  --ion-toolbar-background:        #ffffff;
-  --ion-tab-bar-background:        #ffffff;
+// ─── Tema scuro ─────────────────────────────────────────────────────────────────
+// Doppio selettore per vincere sulla palette di Ionic (stessa specificità, caricata prima).
+:root.ion-palette-dark,
+html.ion-palette-dark {
+  --color-primary:  #4a9be0;
+  --color-primary-soft: rgba(74, 155, 224, 0.14);
+  --color-positive: #34c77b;
+  --color-negative: #ff6b5e;
+  --color-warning:  #f5b041;
+  --hero-gradient:  linear-gradient(135deg, #12497a 0%, #1b6ca8 60%, #2584c9 100%);
 
-  --surface:                       #ffffff;
-  --surface-alt:                   #e8eef5;
-  --border-color:                  #dae1eb;
-  --text-muted:                    #6b7f96;
-  --tab-bar-shadow:                0 -1px 0 var(--border-color);
+  --ion-background-color:      #0b111b;
+  --ion-background-color-rgb:  11, 17, 27;
+  --ion-text-color:            #e6edf5;
+  --ion-text-color-rgb:        230, 237, 245;
+  --ion-toolbar-background:    #0b111b;
+  --ion-toolbar-color:         #e6edf5;
+  --ion-tab-bar-background:    #111a27;
+  --ion-tab-bar-border-color:  rgba(255, 255, 255, 0.06);
+  --ion-card-background:       #141d2b;
+  --ion-item-background:       #141d2b;
+  --ion-border-color:          #243246;
+
+  --surface:       #141d2b;
+  --surface-alt:   #1b2638;
+  --border-color:  #243246;
+  --text-muted:    #8ea3bb;
+  --shadow-card:   0 0 0 1px rgba(255, 255, 255, 0.03);
+  --shadow-float:  0 8px 24px rgba(0, 0, 0, 0.45);
+  --tab-bar-shadow: 0 -1px 0 rgba(255, 255, 255, 0.05);
+
+  --ion-color-primary:              #4a9be0;
+  --ion-color-primary-rgb:          74, 155, 224;
+  --ion-color-primary-contrast:     #06121f;
+  --ion-color-primary-contrast-rgb: 6, 18, 31;
+  --ion-color-primary-shade:        #4188c5;
+  --ion-color-primary-tint:         #5ca5e3;
+
+  --ion-color-success:              #34c77b;
+  --ion-color-success-rgb:          52, 199, 123;
+  --ion-color-success-contrast:     #04140b;
+  --ion-color-success-shade:        #2eaf6c;
+  --ion-color-success-tint:         #48cd88;
+
+  --ion-color-danger:               #ff6b5e;
+  --ion-color-danger-rgb:           255, 107, 94;
+  --ion-color-danger-contrast:      #1d0503;
+  --ion-color-danger-shade:         #e05e53;
+  --ion-color-danger-tint:          #ff7a6e;
+
+  --ion-color-warning:              #f5b041;
+  --ion-color-warning-rgb:          245, 176, 65;
+  --ion-color-warning-contrast:     #1d1302;
+  --ion-color-warning-shade:        #d89b39;
+  --ion-color-warning-tint:         #f6b854;
+
+  --ion-color-medium:               #8ea3bb;
+  --ion-color-medium-rgb:           142, 163, 187;
+  --ion-color-medium-contrast:      #0b111b;
+  --ion-color-medium-shade:         #7d8fa5;
+  --ion-color-medium-tint:          #99acc2;
+
+  --ion-color-light:                #1b2638;
+  --ion-color-light-rgb:            27, 38, 56;
+  --ion-color-light-contrast:       #e6edf5;
+  --ion-color-light-shade:          #182131;
+  --ion-color-light-tint:           #323c4c;
 }
 
-// ─── Dark Mode ────────────────────────────────────────────────────────────────
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ion-background-color:        #0d1520;
-    --ion-background-color-rgb:    13, 21, 32;
-    --ion-text-color:              #dce6f0;
-    --ion-text-color-rgb:          220, 230, 240;
-    --ion-card-background:         #152035;
-    --ion-item-background:         #152035;
-    --ion-toolbar-background:      #0d1520;
-    --ion-tab-bar-background:      #0f1b2a;
-
-    --surface:                     #152035;
-    --surface-alt:                 #1c2d42;
-    --border-color:                #243548;
-    --text-muted:                  #7a9ab8;
-    --tab-bar-shadow:              0 -1px 0 var(--border-color);
-  }
-}
-
-// Dark class override (for manual toggle)
-.ion-palette-dark {
-  --ion-background-color:          #0d1520;
-  --ion-background-color-rgb:      13, 21, 32;
-  --ion-text-color:                #dce6f0;
-  --ion-text-color-rgb:            220, 230, 240;
-  --ion-card-background:           #152035;
-  --ion-item-background:           #152035;
-  --ion-toolbar-background:        #0d1520;
-  --ion-tab-bar-background:        #0f1b2a;
-
-  --surface:                       #152035;
-  --surface-alt:                   #1c2d42;
-  --border-color:                  #243548;
-  --text-muted:                    #7a9ab8;
-  --tab-bar-shadow:                0 -1px 0 var(--border-color);
-
-  --color-primary:  #2e85c8;
-  --color-positive: #2ecc71;
-  --color-negative: #e74c3c;
-  --color-warning:  #f4a62a;
+// Le modali iOS in tema scuro: stesso sfondo dell'app (Ionic altrimenti usa un grigio diverso).
+html.ion-palette-dark.ios ion-modal {
+  --ion-background-color: #0b111b;
+  --ion-toolbar-background: #0b111b;
 }

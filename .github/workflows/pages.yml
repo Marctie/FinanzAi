@@ -43,6 +43,12 @@ jobs:
       - name: Build
         run: npx ng build --base-href "${{ steps.basehref.outputs.value }}"
 
+      - name: Test di logica e cifratura
+        run: npm run test:logic
+
+      - name: Sicurezza (Content-Security-Policy)
+        run: node scripts/harden-web.mjs
+
       - name: SPA fallback (404 -> index)
         run: cp www/index.html www/404.html
 

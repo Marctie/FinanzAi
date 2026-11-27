@@ -1,5 +1,6 @@
 import { ErrorHandler, Injectable } from '@angular/core';
 import { TelemetryService } from './telemetry.service';
+import { secureStore } from '../core/secure-store';
 
 const RELOAD_KEY = 'finanzai_chunk_reload_at';
 
@@ -17,7 +18,7 @@ export function reloadIfStaleChunk(err: unknown, telemetry?: TelemetryService): 
     sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
   } catch { /* sessionStorage non disponibile: si ricarica comunque */ }
   telemetry?.track('aggiornamento_ricaricato');
-  setTimeout(() => location.reload(), 300);
+  setTimeout(() => secureStore.flush().finally(() => location.reload()), 300);
   return true;
 }
 

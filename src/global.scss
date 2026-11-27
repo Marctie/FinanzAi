@@ -1,11 +1,9 @@
-// ─── Font locali (offline-safe per APK) ───────────────────────────────────────
-@import "@fontsource/work-sans/300.css";
+// ─── Font locali (nessuna richiesta a server esterni, funzionano offline) ──────────
 @import "@fontsource/work-sans/400.css";
 @import "@fontsource/work-sans/500.css";
 @import "@fontsource/work-sans/600.css";
 @import "@fontsource/work-sans/700.css";
 @import "@fontsource/instrument-serif/400.css";
-@import "@fontsource/instrument-serif/400-italic.css";
 
 @import "@ionic/angular/css/core.css";
 @import "@ionic/angular/css/normalize.css";
@@ -17,208 +15,237 @@
 @import "@ionic/angular/css/text-alignment.css";
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
-@import "@ionic/angular/css/palettes/dark.system.css";
+// Palette scura a classe: la attiva core/theme.util.ts (scelta manuale o "Automatico").
+@import "@ionic/angular/css/palettes/dark.class.css";
 
-// ─── Base ──────────────────────────────────────────────────────────────────────
+// ═══ Base ═══════════════════════════════════════════════════════════════════════
 * { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 
 body {
   font-family: var(--font-body);
+  background: var(--ion-background-color);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overscroll-behavior: none;       // disabilita pull-to-refresh browser
+  overscroll-behavior: none;
 }
 
-// ─── Touch optimizations ───────────────────────────────────────────────────────
-a, button, ion-button, ion-chip, ion-item, ion-tab-button,
-ion-fab-button, ion-back-button, [role="button"] {
+// Niente menu "Copia/Condividi" con la pressione prolungata sui comandi (come un'app nativa).
+a, button, ion-button, ion-chip, ion-item, ion-tab-button, ion-fab-button, ion-back-button, [role="button"] {
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
   touch-action: manipulation;
 }
-
 button { user-select: none; -webkit-user-select: none; }
 
-// ─── Scrollbar globale — nascosta su mobile ────────────────────────────────────
-* {
-  scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
+// Barre di scorrimento nascoste sul telefono, sottili sul computer.
+@media (pointer: coarse) {
+  * { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 }
 
-// ─── Numeric tabular figures ───────────────────────────────────────────────────
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+// Testo ≥ 16px nei campi: sotto, iOS fa lo zoom della pagina quando si tocca il campo.
+input, textarea, select { font-size: 16px; }
+ion-input, ion-textarea, ion-searchbar, ion-select { --font-size: 16px; font-size: 16px; }
+
+// ═══ Tipografia ═════════════════════════════════════════════════════════════════
 .num, .amount, ion-badge, .balance-amount {
   font-feature-settings: "tnum";
   font-variant-numeric: tabular-nums;
 }
-
-// ─── Display font ──────────────────────────────────────────────────────────────
 .font-display { font-family: var(--font-display); }
 
-// ─── Cards ─────────────────────────────────────────────────────────────────────
-ion-card {
-  border-radius: 16px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-  margin: 0;
+h1, h2, h3 { letter-spacing: -0.01em; }
+
+.section-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0 0 10px 4px;
 }
 
-// ─── Header ────────────────────────────────────────────────────────────────────
-ion-header ion-toolbar {
-  --padding-start: 20px;
-  --padding-end: 20px;
-  --border-width: 0;
-}
-
-ion-header::after { display: none; }
-
-// ─── Tab bar ───────────────────────────────────────────────────────────────────
-ion-tab-bar {
-  box-shadow: var(--tab-bar-shadow);
-  padding-bottom: env(safe-area-inset-bottom);
-  height: calc(56px + env(safe-area-inset-bottom));
-
-  ion-tab-button {
-    --color: var(--text-muted);
-    --color-selected: var(--color-primary);
-    font-size: 11px;
-    font-weight: 500;
-
-    ion-icon { font-size: 22px; }
-  }
-
-  ion-tab-button.tab-add {
-    ion-icon {
-      font-size: 36px;
-      color: var(--color-primary);
-    }
-    ion-label { display: none; }
-  }
-}
-
-// ─── Positive / Negative amounts ───────────────────────────────────────────────
 .amount-positive { color: var(--color-positive); }
 .amount-negative { color: var(--color-negative); }
 .amount-warning  { color: var(--color-warning);  }
 
-// ─── Utility: surface card ─────────────────────────────────────────────────────
+// ═══ Header ═════════════════════════════════════════════════════════════════════
+ion-header ion-toolbar {
+  --background: var(--ion-toolbar-background);
+  --padding-start: 12px;
+  --padding-end: 12px;
+  --border-width: 0;
+  --min-height: 52px;
+}
+ion-header::after { display: none; }
+ion-toolbar ion-title { font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
+ion-toolbar ion-button { --color: var(--color-primary); }
+ion-header ion-searchbar { --background: var(--surface-alt); --border-radius: 12px; --box-shadow: none; padding-top: 0; }
+
+// ═══ Barra delle schede ═════════════════════════════════════════════════════════
+// Ionic aggiunge già sotto lo spazio della "barra Home" di iPhone (box-sizing: content-box + safe area):
+// qui solo l'altezza dei pulsanti, altrimenti lo spazio viene contato due volte.
+ion-tab-bar {
+  --border: 0.5px solid var(--ion-tab-bar-border-color);
+  height: var(--tab-bar-height);
+  box-shadow: var(--tab-bar-shadow);
+
+  ion-tab-button {
+    --background: transparent;
+    --color: var(--text-muted);
+    --color-selected: var(--color-primary);
+    --ripple-color: transparent;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    ion-icon { font-size: 24px; margin-bottom: 2px; }
+  }
+
+  // Pulsante centrale "+": cerchio pieno, leggermente rialzato.
+  ion-tab-button.tab-add {
+    // Gli Ionicons impongono box-sizing: content-box → 24 px di icona + 10 px di bordo interno = cerchio da 44 px.
+    ion-icon {
+      width: 24px;
+      height: 24px;
+      padding: 10px;
+      border-radius: 50%;
+      background: var(--hero-gradient);
+      color: #fff;
+      // Ombra compatta: il pulsante della barra taglia tutto ciò che esce dai suoi bordi.
+      box-shadow: 0 3px 7px -2px rgba(27, 108, 168, 0.55);
+      font-size: 26px;
+      margin: 0;
+      transition: transform .15s ease;
+    }
+    &:active ion-icon { transform: scale(0.92); }
+    ion-label { display: none; }
+  }
+}
+
+// ═══ Contenuto e card ═══════════════════════════════════════════════════════════
+ion-content {
+  --padding-start: var(--page-pad);
+  --padding-end: var(--page-pad);
+  --padding-top: 12px;
+  --padding-bottom: 32px;
+  --keyboard-offset: 0px;
+}
+// Pagine con il pulsante flottante: spazio in fondo per non coprire l'ultima card.
+.ion-page:has(> ion-fab[vertical="bottom"]) ion-content,
+ion-content:has(ion-fab[vertical="bottom"]) { --padding-bottom: 104px; }
+
+ion-card {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  margin: 0;
+}
+
 .surface-card {
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
   padding: 16px;
 }
 
-// ─── Section title ─────────────────────────────────────────────────────────────
-.section-title {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin: 0 0 12px;
+ion-list.surface-card {
+  padding: 0;
+  overflow: hidden;
+  ion-item {
+    --background: transparent;
+    --padding-start: 16px;
+    --inner-padding-end: 14px;
+    --min-height: 52px;
+    h3 { font-size: 15px; font-weight: 500; margin: 0 0 2px; }
+    p { font-size: 13px; color: var(--text-muted); white-space: normal; }
+    ion-icon[slot="start"] { margin-inline-end: 14px; font-size: 22px; }
+  }
 }
 
-// ─── Chip filters ──────────────────────────────────────────────────────────────
+.settings-group { margin: 0 0 26px; }
+// Le liste "nude" (movimenti, budget…) non hanno sfondo: le card al loro interno hanno il proprio.
+ion-list:not(.surface-card) { background: transparent; }
+
+// ═══ Filtri a pillole (scorrono fino al bordo dello schermo) ══════════════════════
 .filter-chips {
   display: flex;
   gap: 8px;
-  padding: 0 20px 16px;
+  margin: 0 calc(-1 * var(--page-pad)) 10px;
+  padding: 2px var(--page-pad) 4px;
   overflow-x: auto;
+  scroll-snap-type: x proximity;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   &::-webkit-scrollbar { display: none; }
 
   ion-chip {
-    --background: var(--surface-alt);
+    --background: var(--surface);
     --color: var(--text-muted);
-    font-size: 13px;
-    font-weight: 500;
-    height: 32px;
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    height: 34px;
     border-radius: 100px;
     flex-shrink: 0;
+    scroll-snap-align: start;
+    border: 1px solid var(--border-color);   // niente ombra: verrebbe tagliata dal contenitore che scorre
 
-    &.active {
-      --background: var(--color-primary);
-      --color: #ffffff;
-    }
+    &.active { --background: var(--color-primary); --color: #fff; border-color: var(--color-primary); }
   }
 }
 
-// ─── Page content padding ──────────────────────────────────────────────────────
-ion-content {
-  --padding-start: 20px;
-  --padding-end: 20px;
-  --padding-top: 16px;
-  --padding-bottom: 32px;
-  --keyboard-offset: 0px;
-}
-
-// ─── Responsive: tablet/desktop — centra il contenuto invece di stirarlo ───────
+// ═══ Tablet / computer: contenuto centrato invece che stirato ═══════════════════
 @media (min-width: 720px) {
-  ion-content {
-    --padding-start: max(20px, calc((100% - 680px) / 2));
-    --padding-end:   max(20px, calc((100% - 680px) / 2));
-  }
+  ion-content { --padding-start: max(24px, calc((100% - 680px) / 2)); --padding-end: max(24px, calc((100% - 680px) / 2)); }
+  ion-header ion-toolbar { --padding-start: max(24px, calc((100% - 680px) / 2)); --padding-end: max(24px, calc((100% - 680px) / 2)); }
+  .filter-chips { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
 }
-
 @media (min-width: 1024px) {
-  ion-content {
-    --padding-start: max(24px, calc((100% - 840px) / 2));
-    --padding-end:   max(24px, calc((100% - 840px) / 2));
-  }
-
-  ion-tab-bar {
-    max-width: 840px;
-    margin: 0 auto;
-  }
+  ion-content { --padding-start: max(24px, calc((100% - 840px) / 2)); --padding-end: max(24px, calc((100% - 840px) / 2)); }
+  ion-header ion-toolbar { --padding-start: max(24px, calc((100% - 840px) / 2)); --padding-end: max(24px, calc((100% - 840px) / 2)); }
+  ion-tab-bar { max-width: 840px; margin: 0 auto 12px; border-radius: 22px; }
 }
 
-@media (min-width: 720px) {
-  ion-header ion-toolbar {
-    --padding-start: max(20px, calc((100% - 680px) / 2));
-    --padding-end:   max(20px, calc((100% - 680px) / 2));
-  }
+// ═══ Area sicura (notch / Dynamic Island / barra Home, anche in orizzontale) ═════
+:root {
+  --ion-safe-area-top: env(safe-area-inset-top);
+  --ion-safe-area-bottom: env(safe-area-inset-bottom);
+  --ion-safe-area-left: env(safe-area-inset-left);
+  --ion-safe-area-right: env(safe-area-inset-right);
 }
+ion-fab[vertical="bottom"] { margin-bottom: 8px; }
+ion-fab-button { --box-shadow: var(--shadow-float); --background: var(--color-primary); }
 
-@media (min-width: 1024px) {
-  ion-header ion-toolbar {
-    --padding-start: max(24px, calc((100% - 840px) / 2));
-    --padding-end:   max(24px, calc((100% - 840px) / 2));
-  }
-}
+// ═══ Modali, avvisi, toast ═════════════════════════════════════════════════════
+.onboarding-modal .modal-wrapper { border-radius: 24px 24px 0 0; }
+ion-modal { --border-radius: 20px; }
+ion-alert { --backdrop-opacity: 0.45; }
+ion-alert .alert-message { line-height: 1.45; }
+ion-toast { --border-radius: 14px; --box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18); font-weight: 500; }
+ion-action-sheet .action-sheet-selected { font-weight: 700; color: var(--color-primary); }
+ion-datetime-button::part(native) { background: var(--surface-alt); color: var(--ion-text-color); border-radius: 10px; }
 
-// ─── Safe area for modals / full screens ───────────────────────────────────────
-.onboarding-modal .modal-wrapper {
-  border-radius: 24px 24px 0 0;
-}
-
-// ─── FAB safe area ─────────────────────────────────────────────────────────────
-ion-fab[vertical="bottom"] {
-  margin-bottom: max(16px, env(safe-area-inset-bottom));
-}
-
-// ─── Ion input — font size ≥16px evita autozoom iOS ───────────────────────────
-ion-input, ion-textarea, ion-searchbar {
-  --font-size: 16px;
-}
-
-// ─── Animations ────────────────────────────────────────────────────────────────
+// ═══ Animazioni ═════════════════════════════════════════════════════════════════
 @keyframes fadeSlideUp {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(10px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-
 @keyframes countUp {
-  from { opacity: 0; transform: scale(0.92); }
+  from { opacity: 0; transform: scale(0.94); }
   to   { opacity: 1; transform: scale(1); }
 }
-
-.animate-in {
-  animation: fadeSlideUp 0.35s ease both;
-}
-
-// ─── Skeleton loader ───────────────────────────────────────────────────────────
 @keyframes shimmer {
   from { background-position: -400px 0; }
   to   { background-position: 400px 0; }
 }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.animate-in { animation: fadeSlideUp 0.32s ease both; }
 
 .skeleton {
   background: linear-gradient(90deg, var(--surface-alt) 25%, var(--border-color) 50%, var(--surface-alt) 75%);
@@ -227,14 +254,180 @@ ion-input, ion-textarea, ion-searchbar {
   border-radius: 8px;
 }
 
-// ─── Safe area (iPhone con notch / Dynamic Island, PWA in modalità standalone) ──
-// Ionic usa queste variabili per header, tab bar e modali; le rendiamo esplicite.
-:root {
-  --ion-safe-area-top: env(safe-area-inset-top);
-  --ion-safe-area-bottom: env(safe-area-inset-bottom);
-  --ion-safe-area-left: env(safe-area-inset-left);
-  --ion-safe-area-right: env(safe-area-inset-right);
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
+// ═══ Privacy ════════════════════════════════════════════════════════════════════
+// Importi nascosti (occhio in Home / Impostazioni): sfocati finché non si riattivano.
+html.fz-hide-amounts {
+  .num, .amount, .tx-amount, .stat-value, .saldo-amount, .balance-amount, .saldo-forecast strong,
+  ion-note.positive, ion-note.negative, .wallet-summary strong, [data-amount], canvas {
+    filter: blur(9px);
+    user-select: none;
+  }
+}
+
+// Schermo di privacy: copre l'app quando va in background (anteprima nel selettore delle app).
+html.fz-shielded body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: var(--ion-background-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3' fill='none' stroke='%231b6ca8' stroke-width='1.6' stroke-linecap='round'/%3E%3Crect x='4.5' y='10' width='15' height='11' rx='3' fill='none' stroke='%231b6ca8' stroke-width='1.6'/%3E%3C/svg%3E") center / 64px no-repeat;
+}
+
+// ═══ Schermata di blocco (DOM semplice, core/lock-screen.ts) ═════════════════════
+.fz-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 20px);
+  background: var(--ion-background-color);
+  color: var(--ion-text-color);
+  font-family: var(--font-body);
+  overflow-y: auto;
+  animation: fzFadeIn .2s ease both;
+  -webkit-user-select: none;
+  user-select: none;
+
+  &.fz-lock-out { animation: fzFadeOut .2s ease both; }
+  &.fz-lock-sheet { z-index: 2147483200; }
+  &.fz-busy .fz-lock-pad, &.fz-busy .fz-lock-form { opacity: .55; pointer-events: none; }
+  &.fz-wait .fz-lock-pad { opacity: .35; pointer-events: none; }
+}
+
+.fz-lock-panel {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  &.fz-shake { animation: fzShake .38s ease; }
+}
+
+.fz-lock-logo {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  color: var(--color-primary);
+  margin-bottom: 18px;
+  svg { width: 100%; height: 100%; }
+}
+.fz-lock-badge {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-card);
+  svg { width: 100%; height: 100%; }
+}
+
+.fz-lock-title { font-size: 22px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.01em; }
+.fz-lock-subtitle { font-size: 14.5px; line-height: 1.45; color: var(--text-muted); margin: 0 0 22px; max-width: 300px; }
+.fz-lock-error { min-height: 20px; margin: 10px 0 6px; font-size: 13.5px; font-weight: 600; color: var(--color-negative); }
+
+.fz-lock-dots {
+  display: flex;
+  gap: 16px;
+  .fz-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--text-muted);
+    transition: background .12s ease, border-color .12s ease, transform .12s ease;
+    &.on { background: var(--color-primary); border-color: var(--color-primary); transform: scale(1.08); }
+  }
+}
+
+.fz-lock-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 76px);
+  gap: 16px 26px;
+  margin-top: 8px;
+}
+.fz-key {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--surface-alt);
+  color: var(--ion-text-color);
+  font: 500 30px/1 var(--font-body);
+  cursor: pointer;
+  transition: transform .08s ease, background .12s ease;
+  -webkit-tap-highlight-color: transparent;
+  &:active { transform: scale(0.94); background: var(--border-color); }
+}
+.fz-key-del {
+  background: transparent;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  svg { width: 30px; height: 30px; }
+}
+
+.fz-lock-form { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.fz-lock-input {
+  width: 100%;
+  height: 52px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-color);
+  background: var(--surface);
+  color: var(--ion-text-color);
+  padding: 0 16px;
+  font: 500 17px var(--font-body);
+  margin-bottom: 12px;
+  -webkit-user-select: text;
+  user-select: text;
+  &:focus { outline: none; border-color: var(--color-primary); }
+}
+.fz-lock-submit {
+  width: 100%;
+  height: 52px;
+  border: 0;
+  border-radius: 100px;
+  background: var(--hero-gradient);
+  color: #fff;
+  font: 600 16px var(--font-body);
+  cursor: pointer;
+  &.fz-danger { background: var(--color-negative); }
+}
+.fz-lock-actions { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 22px; }
+.fz-lock-link {
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: 600 14.5px var(--font-body);
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+@media (max-height: 640px) {
+  .fz-lock-logo { width: 56px; height: 56px; margin-bottom: 10px; }
+  .fz-lock-subtitle { margin-bottom: 14px; }
+  .fz-lock-pad { grid-template-columns: repeat(3, 66px); gap: 10px 22px; }
+  .fz-key { width: 66px; height: 66px; font-size: 26px; }
+}
+
+@keyframes fzFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fzFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes fzShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-10px); }
+  40% { transform: translateX(9px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(4px); }
+}
 
 @import './theme/shared-ui.scss';

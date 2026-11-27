@@ -4,7 +4,7 @@
  * - Le chiamate a Supabase non vengono mai messe in cache.
  * - Notifiche push (Web Push / VAPID) inviate dalle Edge Functions: su iPhone solo con l'app nella schermata Home.
  */
-const CACHE = 'finanzai-v2';
+const CACHE = 'finanzai-v3';
 const SCOPE = self.registration.scope;               // es. https://marctie.github.io/FinanzAi/
 
 self.addEventListener('install', event => {

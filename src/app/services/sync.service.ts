@@ -1,103 +1,89 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Subscription, debounceTime, filter, tap } from 'rxjs';
+import { BehaviorSubject, Subscription, debounceTime, filter } from 'rxjs';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { AuthService } from './auth.service';
-import { CategoryService, CATEGORIES_KEY } from './category.service';
-import { PERSONAL_KEYS, PREFS_KEY, StorageService } from './storage.service';
+import { PREFS_KEY, StorageService } from './storage.service';
 import { TelemetryService } from './telemetry.service';
 import { WalletService } from './wallet.service';
-import { DocSync } from './doc-sync';
+import { BackupData, BackupService, PasswordRequiredError } from './backup.service';
 import { localChanges$ } from '../core/local-changes';
-import { Category } from '../models/category.model';
-
-const OWNER_KEY = 'finanzai_sync_owner';
-const BASE_KEY = 'finanzai_sync_base';
-const DIRTY_KEY = 'finanzai_sync_dirty';
+import { PasswordEnvelope, isPasswordEnvelope, openWithPassword, sealWithPassword } from '../core/crypto.util';
 
 export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
 
-type PersonalDoc = {
-  transactions: { id: string }[];
-  budgets: { id: string }[];
-  goals: { id: string }[];
-  loyaltyCards: { id: string }[];
-  customCategories: { id: string }[];
-};
+/** Informazioni sull'ultimo backup sul cloud dei dati personali. */
+export interface CloudBackupInfo {
+  savedAt: string;
+  /** false = backup in chiaro di una versione precedente (da sostituire o eliminare). */
+  encrypted: boolean;
+  /** Numero di movimenti: noto solo per i vecchi backup in chiaro (quelli cifrati non rivelano nulla). */
+  transactions: number | null;
+}
+
+/** Contenuto della riga personal_data dalla 1.2.0: solo la busta cifrata. */
+interface CloudDoc {
+  app: 'finanzai';
+  encrypted: true;
+  savedAt: string;
+  payload: PasswordEnvelope;
+}
+
+function isCloudEnvelope(v: unknown): v is CloudDoc {
+  return !!v && (v as CloudDoc).encrypted === true && isPasswordEnvelope((v as CloudDoc).payload);
+}
+
+interface PersonalDoc {
+  transactions: unknown[];
+  budgets: unknown[];
+  goals: unknown[];
+  loyaltyCards: unknown[];
+  customCategories: unknown[];
+}
 
 /**
- * Sincronizzazione offline-first con Supabase.
- * - Dati personali (movimenti, budget, obiettivi, categorie, carte private) → personal_data.
- * - Wallet condivisi → wallets (tramite WalletService).
- * - Preferenze personali → user_settings (mai condivise).
- * Il localStorage resta la fonte di lavoro: le modifiche offline restano in coda e partono appena c'è rete;
- * i conflitti si risolvono con versione + unione a tre vie (DocSync). Supabase Realtime avvisa delle modifiche
- * fatte da altri dispositivi o membri.
+ * Account e cloud.
+ *
+ * I DATI PERSONALI (movimenti, budget, obiettivi, categorie, carte personali) restano SOLO SUL DISPOSITIVO, cifrati,
+ * anche con l'account: vanno sul cloud soltanto quando l'utente preme "Salva backup cifrato sul cloud" (cifrati sul
+ * telefono con la password di backup) e tornano sul dispositivo solo con "Ripristina dal cloud".
+ *
+ * Restano invece sincronizzati in automatico:
+ * - i WALLET CONDIVISI (per natura devono essere visibili agli altri membri) → WalletService, con unione a tre vie,
+ *   coda offline e Realtime;
+ * - le PREFERENZE (tema, valuta, notifiche, orario e fuso) → user_settings, servono alle notifiche push del server.
  */
 @Injectable({ providedIn: 'root' })
 export class SyncService {
   readonly status$ = new BehaviorSubject<SyncStatus>('idle');
 
   private userId: string | null = null;
-  private personal: DocSync<PersonalDoc> | null = null;
   private subs: Subscription[] = [];
   private channel: RealtimeChannel | null = null;
   private running: Promise<void> | null = null;
-  private again = false;
 
   constructor(
     private auth: AuthService,
     private storage: StorageService,
-    private categories: CategoryService,
+    private backup: BackupService,
     private wallets: WalletService,
     private telemetry: TelemetryService,
   ) {}
 
+  /** Modifiche ai wallet non ancora salvate (i dati personali sono comunque al sicuro sul dispositivo). */
   get pendingChanges(): boolean {
-    try { return !!localStorage.getItem(DIRTY_KEY); } catch { return false; }
+    return this.status$.value === 'offline' || this.status$.value === 'error';
   }
 
   async start(userId: string): Promise<void> {
     if (this.userId === userId) return;
     this.userId = userId;
 
-    const owner = localStorage.getItem(OWNER_KEY);
-    if (owner && owner !== userId) {
-      // Dati di un altro account rimasti sul dispositivo: non devono finire in questo account.
-      this.auth.clearLocalData();
-      this.storage.applyPersonal({ transactions: [], budgets: [], goals: [], loyaltyCards: [] });
-      this.categories.applyRemote([]);
-    }
-    localStorage.setItem(OWNER_KEY, userId);
-    // I dati di esempio non vanno mai caricati sull'account.
-    if (this.storage.isDemoActive) this.storage.clearDemoData();
-
-    this.personal = new DocSync<PersonalDoc>({
-      client: () => this.auth.supabase,
-      table: 'personal_data',
-      idColumn: 'user_id',
-      id: userId,
-      keys: ['transactions', 'budgets', 'goals', 'loyaltyCards', 'customCategories'],
-      baseKey: BASE_KEY,
-      createIfMissing: true,
-      collect: () => ({ ...this.storage.collectPersonal(), customCategories: this.categories.custom }) as PersonalDoc,
-      apply: d => {
-        this.storage.applyPersonal(d as any);
-        this.categories.applyRemote(d.customCategories as Category[]);
-      },
-      onError: (e, fase) => this.telemetry.captureError(e, 'sync', { fase: 'personale_' + fase }),
-    });
-
     if (navigator.onLine) await this.pullSettings().catch(e => this.telemetry.captureError(e, 'sync', { fase: 'preferenze' }));
     await this.wallets.start(userId).catch(e => this.telemetry.captureError(e, 'sync', { fase: 'wallet_avvio' }));
     await this.sync();
-    this.subscribeRealtime(userId);
+    this.subscribeRealtime();
 
     this.subs.push(
-      localChanges$.pipe(
-        filter(k => PERSONAL_KEYS.has(k) || k === CATEGORIES_KEY),
-        tap(() => localStorage.setItem(DIRTY_KEY, new Date().toISOString())),
-        debounceTime(1200),
-      ).subscribe(() => this.sync()),
       localChanges$.pipe(filter(k => k === PREFS_KEY), debounceTime(1500)).subscribe(() => this.pushSettings()),
     );
     window.addEventListener('online', this.onWake);
@@ -109,28 +95,95 @@ export class SyncService {
     this.subs = [];
     if (this.channel) { this.auth.supabase.removeChannel(this.channel); this.channel = null; }
     this.wallets.stop();
-    this.personal = null;
     this.userId = null;
     window.removeEventListener('online', this.onWake);
     document.removeEventListener('visibilitychange', this.onVisible);
   }
 
-  /** Sincronizza tutto adesso (chiamate ravvicinate raggruppate). */
+  /** Sincronizza i wallet condivisi (chiamate ravvicinate raggruppate). */
   sync(): Promise<void> {
-    if (!this.userId || !this.personal) return Promise.resolve();
-    if (this.running) { this.again = true; return this.running; }
+    if (!this.userId) return Promise.resolve();
+    if (this.running) return this.running;
     this.running = (async () => {
-      do {
-        this.again = false;
-        if (!navigator.onLine) { this.status$.next('offline'); return; }
-        this.status$.next('syncing');
-        const r = await this.personal!.sync();
+      if (!navigator.onLine) { this.status$.next('offline'); return; }
+      this.status$.next('syncing');
+      try {
         await this.wallets.syncAll();
-        if (r === 'ok') localStorage.removeItem(DIRTY_KEY);
-        this.status$.next(r === 'ok' ? 'synced' : r === 'offline' ? 'offline' : 'error');
-      } while (this.again);
+        this.status$.next('synced');
+      } catch {
+        this.status$.next(navigator.onLine ? 'error' : 'offline');
+      }
     })().finally(() => { this.running = null; });
     return this.running;
+  }
+
+  // ── Backup sul cloud dei dati personali (solo su richiesta, cifrato end-to-end) ──
+  //
+  // Sul server (tabella personal_data, protetta dalle RLS) arriva SOLO la busta cifrata sul telefono con la password
+  // di backup scelta dall'utente: Supabase, l'amministratore o chi rubasse il database vedono solo testo illeggibile.
+  // I backup delle versioni 1.1.x (in chiaro) restano leggibili per il ripristino e vengono segnalati.
+
+  async cloudBackupInfo(): Promise<CloudBackupInfo | null> {
+    if (!this.userId) return null;
+    const { data, error } = await this.auth.supabase.from('personal_data')
+      .select('updated_at, data').eq('user_id', this.userId).maybeSingle();
+    if (error) throw new Error('Non è stato possibile leggere il backup sul cloud');
+    if (!data) return null;
+    const doc = data.data as CloudDoc | Partial<PersonalDoc> | null;
+    if (isCloudEnvelope(doc)) return { savedAt: doc.savedAt ?? data.updated_at, encrypted: true, transactions: null };
+    const tx = (doc as Partial<PersonalDoc> | null)?.transactions;
+    if (!Array.isArray(tx)) return null;
+    return { savedAt: data.updated_at, encrypted: false, transactions: tx.length };
+  }
+
+  /** Salva sul cloud una copia CIFRATA dei dati di questo dispositivo (sostituisce la precedente). */
+  async backupToCloud(password: string): Promise<CloudBackupInfo> {
+    if (!this.userId) throw new Error('Accedi per salvare un backup sul cloud');
+    if (!navigator.onLine) throw new Error('Nessuna connessione a internet');
+    const savedAt = new Date().toISOString();
+    const doc: CloudDoc = { app: 'finanzai', encrypted: true, savedAt, payload: await sealWithPassword(this.backup.collect(), password) };
+    const { data: row } = await this.auth.supabase.from('personal_data').select('version').eq('user_id', this.userId).maybeSingle();
+    const { error } = await this.auth.supabase.from('personal_data')
+      .upsert({ user_id: this.userId, data: doc, version: (row?.version ?? 0) + 1 }, { onConflict: 'user_id' });
+    if (error) {
+      this.telemetry.captureError(error, 'sync', { fase: 'backup_cloud' });
+      throw new Error('Backup non riuscito, riprova');
+    }
+    this.telemetry.track('backup_cloud_salvato');
+    return { savedAt, encrypted: true, transactions: null };
+  }
+
+  /**
+   * Sostituisce i dati di questo dispositivo con il backup sul cloud (prima: backup automatico locale).
+   * @throws PasswordRequiredError se il backup è cifrato e la password manca o è sbagliata.
+   */
+  async restoreFromCloud(password?: string): Promise<number> {
+    if (!this.userId) throw new Error('Accedi per ripristinare il backup');
+    if (!navigator.onLine) throw new Error('Nessuna connessione a internet');
+    const { data, error } = await this.auth.supabase.from('personal_data').select('data').eq('user_id', this.userId).maybeSingle();
+    if (error) throw new Error('Ripristino non riuscito, riprova');
+    if (!data?.data) throw new Error('Non c\'è ancora nessun backup sul cloud');
+    let d: Partial<BackupData>;
+    if (isCloudEnvelope(data.data)) {
+      if (!password) throw new PasswordRequiredError();
+      try { d = await openWithPassword<BackupData>(data.data.payload, password); }
+      catch { throw new PasswordRequiredError(true); }
+    } else {
+      // Backup in chiaro delle versioni 1.1.x: stessi campi, senza preferenze.
+      const legacy = data.data as Partial<PersonalDoc>;
+      d = { ...legacy, preferences: this.storage.prefsSnapshot } as Partial<BackupData>;
+    }
+    const r = await this.backup.restoreData(d);
+    this.telemetry.track('backup_cloud_ripristinato');
+    return r.transactions;
+  }
+
+  /** Elimina la copia sul cloud (i dati sul dispositivo restano). */
+  async deleteCloudBackup(): Promise<void> {
+    if (!this.userId) return;
+    const { error } = await this.auth.supabase.from('personal_data').delete().eq('user_id', this.userId);
+    if (error) throw new Error('Eliminazione non riuscita, riprova');
+    this.telemetry.track('backup_cloud_eliminato');
   }
 
   // ── Preferenze personali ──────────────────────────────────────────────────
@@ -153,12 +206,10 @@ export class SyncService {
     if (error) this.telemetry.captureError(error, 'sync', { fase: 'preferenze_salvataggio' });
   }
 
-  // ── Tempo reale ───────────────────────────────────────────────────────────
+  // ── Tempo reale (solo wallet condivisi) ───────────────────────────────────
 
-  private subscribeRealtime(userId: string): void {
-    this.channel = this.auth.supabase.channel(`finanzai-${userId}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'personal_data', filter: `user_id=eq.${userId}` },
-        p => { if ((p.new as any)?.version !== this.personal?.baseVersion) this.sync(); })
+  private subscribeRealtime(): void {
+    this.channel = this.auth.supabase.channel(`finanzai-${this.userId}`)
       // Le RLS fanno arrivare solo i wallet di cui si è membri.
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'wallets' }, p => {
         const id = (p.new as any)?.id as string | undefined;

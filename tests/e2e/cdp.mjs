@@ -35,12 +35,16 @@ export async function connectBrowser(port = 9333) {
     listeners.set(sessionId, [d => {
       if (d.method === 'Runtime.exceptionThrown') logs.push('ECCEZIONE ' + (d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text));
       if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') logs.push('console.error ' + d.params.args.map(a => a.value ?? a.description ?? '').join(' '));
+      // Violazioni della Content-Security-Policy e altri errori del browser.
+      if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') logs.push('browser ' + d.params.entry.text);
     }]);
-    await s('Runtime.enable'); await s('Page.enable'); await s('Network.enable');
+    await s('Runtime.enable'); await s('Page.enable'); await s('Network.enable'); await s('Log.enable');
     await s('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 
     const page = {
       name, logs,
+      /** Comando CDP grezzo su questa scheda (per i test che ne hanno bisogno). */
+      cdp: s,
       async goto(url) { await s('Page.navigate', { url }); await sleep(2500); },
       async eval(expr) {
         const r = await s('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });

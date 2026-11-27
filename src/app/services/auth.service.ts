@@ -3,15 +3,15 @@ import { BehaviorSubject } from 'rxjs';
 import { AuthError, createClient, SupabaseClient, User } from '@supabase/supabase-js';
 import { environment } from '../../environments/environment';
 import { TelemetryService } from './telemetry.service';
+import { secureStore } from '../core/secure-store';
 
-const LOCAL_DATA_PREFIX = 'finanzai_';
-/** Chiavi locali da conservare anche dopo il logout (non sono dati personali dell'account). */
-const KEEP_ON_LOGOUT = new Set([
-  'finanzai_theme',
-  'finanzai_onboarded',
-  'finanzai_seeded',               // evita che tornino i dati di esempio
-  'finanzai_demo_banner_dismissed',
-]);
+/**
+ * Dati locali legati all'ACCOUNT, da cancellare all'uscita: wallet condivisi in cache e loro basi di sincronizzazione,
+ * iscrizione alle notifiche push. I dati personali NON si toccano: appartengono al dispositivo, non all'account,
+ * e dalla 1.2.0 esistono solo qui (cifrati).
+ */
+const ACCOUNT_KEYS = ['finanzai_wallets', 'finanzai_push_endpoint', 'finanzai_sync_base', 'finanzai_sync_owner', 'finanzai_sync_dirty'];
+const ACCOUNT_PREFIXES = ['finanzai_walletbase_'];
 
 /**
  * Account utente (Supabase Auth) su web e Android.
@@ -54,6 +54,12 @@ export class AuthService {
         autoRefreshToken: true,
         detectSessionInUrl: false,
         storageKey: 'sb-finanzai-auth',
+        // La sessione (token di accesso e di rinnovo) sta nell'archivio cifrato, non in chiaro nel localStorage.
+        storage: {
+          getItem: k => secureStore.getItem(k),
+          setItem: (k, v) => secureStore.setItem(k, v),
+          removeItem: k => secureStore.removeItem(k),
+        },
       },
     });
 
@@ -171,7 +177,7 @@ export class AuthService {
       await this.telemetry.flush(2000);
       await this.supabase.auth.signOut();
     } finally {
-      this.clearLocalData();
+      await this.clearLocalData();
       location.reload();
     }
   }
@@ -183,17 +189,15 @@ export class AuthService {
     this.telemetry.track('account_eliminato');
     await this.telemetry.flush(2000);
     await this.supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
-    this.clearLocalData();
+    await this.clearLocalData();
     location.reload();
   }
 
-  clearLocalData(): void {
-    const keys: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(LOCAL_DATA_PREFIX) && !KEEP_ON_LOGOUT.has(k)) keys.push(k);
+  async clearLocalData(): Promise<void> {
+    for (const k of secureStore.keys()) {
+      if (ACCOUNT_KEYS.includes(k) || ACCOUNT_PREFIXES.some(p => k.startsWith(p))) secureStore.removeItem(k);
     }
-    keys.forEach(k => localStorage.removeItem(k));
+    await secureStore.flush();
   }
 
   private async loadProfile(): Promise<void> {

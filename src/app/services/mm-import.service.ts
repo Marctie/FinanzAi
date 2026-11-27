@@ -11,7 +11,7 @@ import { Category } from '../models/category.model';
 /**
  * Importazione dei backup di Money Manager (.mmbackup). Il file viene aperto SUL DISPOSITIVO (fflate + sql.js in
  * WebAssembly, caricati solo quando servono): nessun dato viene inviato a server. I movimenti vengono aggiunti a quelli
- * esistenti; con l'account la sincronizzazione li porta poi sugli altri dispositivi come ogni altra modifica.
+ * esistenti e salvati cifrati sul dispositivo come ogni altra modifica.
  */
 @Injectable({ providedIn: 'root' })
 export class MmImportService {

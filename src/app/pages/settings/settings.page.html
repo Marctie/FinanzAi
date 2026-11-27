@@ -1,6 +1,6 @@
 <ion-header class="ion-no-border">
   <ion-toolbar>
-    <ion-title>Impostazioni</ion-title>
+    <ion-title>Altro</ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -9,15 +9,72 @@
   <!-- Logo -->
   <div class="settings-logo animate-in">
     <app-logo size="lg"></app-logo>
-    <p class="app-version">v{{ version }}</p>
+    <p class="app-version">Versione {{ version }}</p>
+  </div>
+
+  <!-- Sicurezza e privacy -->
+  <div class="settings-group animate-in" *ngIf="security">
+    <p class="section-title">Sicurezza e privacy</p>
+
+    <div class="surface-card security-hero" [class.is-locked]="security.mode === 'pin'">
+      <div class="security-hero-icon">
+        <ion-icon [name]="security.mode === 'pin' ? 'shield-checkmark' : 'shield-half-outline'"></ion-icon>
+      </div>
+      <div class="security-hero-text">
+        <h3>{{ security.mode === 'pin' ? 'Dati protetti dal blocco' : 'Dati cifrati sul dispositivo' }}</h3>
+        <p *ngIf="security.mode === 'pin'">Movimenti e backup si aprono solo con {{ security.kind === 'password' ? 'la tua password' : 'il tuo PIN' }}.</p>
+        <p *ngIf="security.mode === 'device'">Restano solo su questo telefono, cifrati. Aggiungi un PIN per impedire a chiunque abbia il telefono di aprirli.</p>
+        <p *ngIf="security.mode === 'plain'">Questo browser non offre la cifratura: i dati restano comunque solo sul dispositivo.</p>
+      </div>
+      <ion-button *ngIf="security.mode === 'device'" expand="block" shape="round" (click)="chooseLock()" data-testid="lock-enable">
+        <ion-icon name="lock-closed-outline" slot="start"></ion-icon>Attiva PIN o password
+      </ion-button>
+    </div>
+
+    <ion-list class="surface-card" lines="inset">
+      <ion-item>
+        <ion-icon name="lock-closed-outline" slot="start" color="primary"></ion-icon>
+        <ion-label><h3>Cifratura dei dati</h3><p data-testid="encryption-label">{{ encryptionLabel }}</p></ion-label>
+      </ion-item>
+      <ng-container *ngIf="security.mode === 'pin'">
+        <ion-item button detail="true" (click)="chooseAutoLock()">
+          <ion-icon name="timer-outline" slot="start" color="primary"></ion-icon>
+          <ion-label><h3>Blocco automatico</h3><p>Chiedi il codice {{ autoLockLabel.toLowerCase() }} in background</p></ion-label>
+        </ion-item>
+        <ion-item>
+          <ion-icon name="eye-off-outline" slot="start" color="primary"></ion-icon>
+          <ion-toggle [checked]="security.lock.privacyShield" (ionChange)="setShield($any($event))">
+            <ion-label><h3>Copri l’app in background</h3><p>Nasconde i dati nell’anteprima delle app aperte</p></ion-label>
+          </ion-toggle>
+        </ion-item>
+        <ion-item button detail="true" (click)="changeLock()">
+          <ion-icon name="key-outline" slot="start" color="primary"></ion-icon>
+          <ion-label>Cambia {{ security.kind === 'password' ? 'password' : 'PIN' }}</ion-label>
+        </ion-item>
+        <ion-item button detail="false" (click)="lockNow()" data-testid="lock-now">
+          <ion-icon name="lock-closed" slot="start" color="primary"></ion-icon>
+          <ion-label>Blocca adesso</ion-label>
+        </ion-item>
+      </ng-container>
+      <ion-item [lines]="security.mode === 'pin' ? 'inset' : 'none'">
+        <ion-icon name="eye-outline" slot="start" color="primary"></ion-icon>
+        <ion-toggle [checked]="security.hideAmounts" (ionChange)="setHideAmounts($any($event))" data-testid="hide-amounts">
+          <ion-label><h3>Nascondi gli importi</h3><p>Utile in pubblico: tocca l’occhio in Home per mostrarli</p></ion-label>
+        </ion-toggle>
+      </ion-item>
+      <ion-item *ngIf="security.mode === 'pin'" button detail="false" (click)="disableLock()" lines="none">
+        <ion-icon name="lock-open-outline" slot="start" color="medium"></ion-icon>
+        <ion-label color="medium">Disattiva il blocco</ion-label>
+      </ion-item>
+    </ion-list>
   </div>
 
   <!-- Account -->
   <div class="settings-group animate-in">
     <p class="section-title">Account</p>
     <div class="surface-card login-card" *ngIf="!user">
-      <p>Accedi per sincronizzare i dati tra telefono e web e condividere wallet e carte fedeltà. Senza account l'app funziona
-        comunque, con i dati solo su questo dispositivo.</p>
+      <p>Serve solo per <strong>condividere wallet e carte fedeltà</strong> e per salvare un <strong>backup cifrato sul cloud</strong>.
+        I tuoi movimenti restano sempre su questo dispositivo.</p>
       <ion-button expand="block" shape="round" (click)="openAuth('signup')" data-testid="settings-signup">Crea un account</ion-button>
       <ion-button expand="block" shape="round" fill="clear" (click)="openAuth('login')" data-testid="settings-login">Accedi</ion-button>
     </div>
@@ -29,15 +86,15 @@
           <p>{{ syncLabel }}</p>
         </ion-label>
       </ion-item>
-      <ion-item button detail="false" (click)="changeName()">
+      <ion-item button detail="true" (click)="changeName()">
         <ion-icon name="happy-outline" slot="start" color="primary"></ion-icon>
         <ion-label><h3>Nome visibile</h3><p>{{ displayName }}</p></ion-label>
       </ion-item>
-      <ion-item button detail="false" (click)="newRecoveryCode()" data-testid="settings-recovery">
+      <ion-item button detail="true" (click)="newRecoveryCode()" data-testid="settings-recovery">
         <ion-icon name="key-outline" slot="start" color="primary"></ion-icon>
         <ion-label><h3>Codice di recupero password</h3><p>{{ recoveryLabel }} · tocca per generarne uno nuovo</p></ion-label>
       </ion-item>
-      <ion-item button detail="false" (click)="changePassword()">
+      <ion-item button detail="true" (click)="changePassword()">
         <ion-icon name="lock-closed-outline" slot="start" color="primary"></ion-icon>
         <ion-label>Cambia password</ion-label>
       </ion-item>
@@ -48,6 +105,35 @@
       <ion-item button detail="false" (click)="deleteAccount()" lines="none">
         <ion-icon name="person-remove-outline" slot="start" color="danger"></ion-icon>
         <ion-label color="danger">Elimina account</ion-label>
+      </ion-item>
+    </ion-list>
+  </div>
+
+  <!-- Backup sul cloud (solo con account) -->
+  <div class="settings-group animate-in" *ngIf="user">
+    <p class="section-title">Backup sul cloud</p>
+    <div class="surface-card cloud-warning" *ngIf="cloud && !cloud.encrypted">
+      <ion-icon name="warning-outline"></ion-icon>
+      <p>Sul cloud c’è ancora un backup <strong>non cifrato</strong> di una versione precedente
+        ({{ cloud.transactions }} movimenti). Sostituiscilo con un backup cifrato oppure eliminalo.</p>
+    </div>
+    <ion-list class="surface-card" lines="inset">
+      <ion-item>
+        <ion-icon name="cloud-outline" slot="start" color="primary"></ion-icon>
+        <ion-label><h3>Ultimo backup</h3><p data-testid="cloud-label">{{ cloudLabel }}</p></ion-label>
+        <ion-spinner *ngIf="cloudBusy" slot="end" name="crescent"></ion-spinner>
+      </ion-item>
+      <ion-item button detail="true" [disabled]="cloudBusy" (click)="backupToCloud()" data-testid="cloud-backup">
+        <ion-icon name="cloud-upload-outline" slot="start" color="primary"></ion-icon>
+        <ion-label><h3>Salva backup cifrato sul cloud</h3><p>Cifrato sul telefono con una tua password</p></ion-label>
+      </ion-item>
+      <ion-item button detail="true" [disabled]="cloudBusy || !cloud" (click)="restoreFromCloud()" data-testid="cloud-restore">
+        <ion-icon name="cloud-download-outline" slot="start" color="primary"></ion-icon>
+        <ion-label><h3>Ripristina dal cloud</h3><p>Sostituisce i dati di questo dispositivo</p></ion-label>
+      </ion-item>
+      <ion-item button detail="false" [disabled]="cloudBusy || !cloud" (click)="deleteCloudBackup()" lines="none">
+        <ion-icon name="trash-outline" slot="start" color="danger"></ion-icon>
+        <ion-label color="danger">Elimina il backup dal cloud</ion-label>
       </ion-item>
     </ion-list>
   </div>
@@ -114,6 +200,8 @@
         </ion-item>
       </ng-container>
     </ion-list>
+    <p class="hint" *ngIf="notificationsOn && !notifications.isNative">I promemoria su budget e ricorrenze vengono calcolati
+      sul telefono quando apri l’app: i tuoi dati non vanno sul server per questo.</p>
     <ion-modal [keepContentsMounted]="true">
       <ng-template>
         <ion-datetime id="notifyTime" presentation="time" [value]="'2000-01-01T' + prefs.notifyTime + ':00'"
@@ -126,67 +214,42 @@
   <div class="settings-group animate-in">
     <p class="section-title">Aspetto</p>
     <div class="surface-card">
-      <p class="group-label">Tema</p>
-      <div class="theme-options">
-        <button class="theme-opt" [class.active]="currentTheme === 'light'"  (click)="setTheme('light')">
-          <ion-icon name="sunny-outline"></ion-icon>
+      <div class="theme-options" role="radiogroup" aria-label="Tema">
+        <button class="theme-opt" role="radio" [attr.aria-checked]="currentTheme === 'light'" [class.active]="currentTheme === 'light'" (click)="setTheme('light')" data-testid="theme-light">
+          <span class="theme-swatch light"></span>
           <span>Chiaro</span>
         </button>
-        <button class="theme-opt" [class.active]="currentTheme === 'dark'"   (click)="setTheme('dark')">
-          <ion-icon name="moon-outline"></ion-icon>
+        <button class="theme-opt" role="radio" [attr.aria-checked]="currentTheme === 'dark'" [class.active]="currentTheme === 'dark'" (click)="setTheme('dark')" data-testid="theme-dark">
+          <span class="theme-swatch dark"></span>
           <span>Scuro</span>
         </button>
-        <button class="theme-opt" [class.active]="currentTheme === 'system'" (click)="setTheme('system')">
-          <ion-icon name="phone-portrait-outline"></ion-icon>
-          <span>Sistema</span>
+        <button class="theme-opt" role="radio" [attr.aria-checked]="currentTheme === 'system'" [class.active]="currentTheme === 'system'" (click)="setTheme('system')" data-testid="theme-system">
+          <span class="theme-swatch system"></span>
+          <span>Automatico</span>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Preferenze -->
+  <!-- Gestione -->
   <div class="settings-group animate-in">
-    <p class="section-title">Preferenze</p>
+    <p class="section-title">Gestione</p>
     <ion-list class="surface-card" lines="inset">
-      <ion-item>
-        <ion-icon name="cash-outline" slot="start" color="primary"></ion-icon>
-        <ion-label>Valuta</ion-label>
-        <ion-note slot="end">EUR €</ion-note>
+      <ion-item button detail="true" routerLink="/tabs/goals">
+        <ion-icon name="flag-outline" slot="start" color="primary"></ion-icon>
+        <ion-label><h3>Obiettivi di risparmio</h3><p>Traguardi, scadenze e avanzamento</p></ion-label>
       </ion-item>
-      <ion-item lines="none">
-        <ion-icon name="language-outline" slot="start" color="primary"></ion-icon>
-        <ion-label>Lingua</ion-label>
-        <ion-note slot="end">Italiano</ion-note>
+      <ion-item button detail="true" routerLink="/tabs/insights">
+        <ion-icon name="analytics-outline" slot="start" color="primary"></ion-icon>
+        <ion-label><h3>Analisi e suggerimenti</h3><p>Andamento, categorie e consigli calcolati sul telefono</p></ion-label>
       </ion-item>
-    </ion-list>
-  </div>
-
-  <!-- Categorie -->
-  <div class="settings-group animate-in">
-    <p class="section-title">Categorie</p>
-    <ion-list class="surface-card" lines="inset">
-      <ion-item button detail="false" routerLink="/tabs/categories" lines="none">
+      <ion-item button detail="true" routerLink="/tabs/categories">
         <ion-icon name="pricetags-outline" slot="start" color="primary"></ion-icon>
-        <ion-label>
-          <h3>Gestisci categorie</h3>
-          <p>Crea, modifica o elimina categorie personalizzate</p>
-        </ion-label>
-        <ion-icon name="chevron-forward-outline" slot="end" color="medium"></ion-icon>
+        <ion-label><h3>Categorie</h3><p>Crea, modifica o elimina categorie personalizzate</p></ion-label>
       </ion-item>
-    </ion-list>
-  </div>
-
-  <!-- Guida -->
-  <div class="settings-group animate-in">
-    <p class="section-title">Aiuto</p>
-    <ion-list class="surface-card" lines="inset">
-      <ion-item button detail="false" routerLink="/tabs/guide" lines="none">
+      <ion-item button detail="true" routerLink="/tabs/guide" lines="none">
         <ion-icon name="help-circle-outline" slot="start" color="primary"></ion-icon>
-        <ion-label>
-          <h3>Guida all'uso</h3>
-          <p>Come usare al meglio le funzioni dell'app</p>
-        </ion-label>
-        <ion-icon name="chevron-forward-outline" slot="end" color="medium"></ion-icon>
+        <ion-label><h3>Guida all'uso</h3><p>Come usare al meglio le funzioni dell'app</p></ion-label>
       </ion-item>
     </ion-list>
   </div>
@@ -195,65 +258,55 @@
   <div class="settings-group animate-in">
     <p class="section-title">Backup e dati</p>
     <ion-list class="surface-card" lines="inset">
-      <ion-item lines="inset">
-        <ion-icon name="shield-checkmark-outline" slot="start" color="medium"></ion-icon>
-        <ion-label>Backup automatico</ion-label>
-        <ion-note slot="end">{{ lastAutoBackupLabel }}</ion-note>
-      </ion-item>
-      <ion-item button detail="false" (click)="restoreAutoBackup()">
-        <ion-icon name="time-outline" slot="start" color="primary"></ion-icon>
+      <ion-item button detail="true" (click)="exportBackup()" data-testid="backup-export">
+        <ion-icon name="document-lock-outline" slot="start" color="primary"></ion-icon>
         <ion-label>
-          <h3>Ripristina backup automatico</h3>
-          <p>Rete di sicurezza salvata in automatico ad ogni avvio</p>
+          <h3>Esporta backup cifrato</h3>
+          <p>File protetto da password · su iPhone: "Salva su File"</p>
         </ion-label>
-        <ion-icon name="chevron-forward-outline" slot="end" color="medium"></ion-icon>
       </ion-item>
-      <ion-item button detail="false" (click)="exportBackup()">
-        <ion-icon name="cloud-download-outline" slot="start" color="primary"></ion-icon>
+      <ion-item button detail="true" [disabled]="isImporting" (click)="backupFileInput.click()">
+        <ion-icon name="refresh-outline" slot="start" color="primary"></ion-icon>
         <ion-label>
-          <h3>Esporta backup completo</h3>
-          <p>Salva un file JSON con tutti i tuoi dati</p>
-        </ion-label>
-        <ion-icon name="chevron-forward-outline" slot="end" color="medium"></ion-icon>
-      </ion-item>
-      <ion-item button detail="false" [disabled]="isImporting" (click)="backupFileInput.click()">
-        <ion-icon name="cloud-upload-outline" slot="start" color="primary"></ion-icon>
-        <ion-label>
-          <h3>Ripristina da backup</h3>
-          <p>Sovrascrive i dati attuali con quelli del file</p>
+          <h3>Ripristina da file</h3>
+          <p>Sovrascrive i dati attuali con quelli del backup</p>
         </ion-label>
         <ion-spinner *ngIf="isImporting" slot="end" name="crescent"></ion-spinner>
-        <ion-icon *ngIf="!isImporting" name="chevron-forward-outline" slot="end" color="medium"></ion-icon>
       </ion-item>
-      <ion-item button detail="false" [disabled]="isImporting" (click)="mmFileInput.click()" data-testid="mm-import">
+      <ion-item button detail="true" (click)="restoreAutoBackup()">
+        <ion-icon name="time-outline" slot="start" color="primary"></ion-icon>
+        <ion-label>
+          <h3>Backup automatico</h3>
+          <p>Ultimo: {{ lastAutoBackupLabel }} · tocca per ripristinarlo</p>
+        </ion-label>
+      </ion-item>
+      <ion-item button detail="true" [disabled]="isImporting" (click)="mmFileInput.click()" data-testid="mm-import">
         <ion-icon name="swap-horizontal-outline" slot="start" color="primary"></ion-icon>
         <ion-label>
           <h3>Importa da Money Manager</h3>
           <p>Aggiunge movimenti, categorie e budget da un file .mmbackup</p>
         </ion-label>
-        <ion-icon name="chevron-forward-outline" slot="end" color="medium"></ion-icon>
       </ion-item>
-      <ion-item button detail="false" (click)="exportCsv()" lines="none">
+      <ion-item button detail="true" (click)="exportCsv()" lines="none">
         <ion-icon name="download-outline" slot="start" color="primary"></ion-icon>
         <ion-label>
           <h3>Esporta CSV</h3>
-          <p>Scarica le transazioni per fogli di calcolo</p>
+          <p>Per fogli di calcolo (file non cifrato)</p>
         </ion-label>
-        <ion-icon name="chevron-forward-outline" slot="end" color="medium"></ion-icon>
       </ion-item>
     </ion-list>
-    <input #backupFileInput type="file" accept="application/json" hidden (change)="onBackupFileSelected($event)" />
-    <!-- Nessun filtro "accept": su iPhone le estensioni sconosciute (.mmbackup) verrebbero rese non selezionabili. -->
+    <!-- Nessun filtro "accept": su iPhone le estensioni sconosciute verrebbero rese non selezionabili. -->
+    <input #backupFileInput type="file" hidden (change)="onBackupFileSelected($event)" data-testid="backup-file" />
     <input #mmFileInput type="file" hidden (change)="onMmFileSelected($event)" data-testid="mm-file" />
   </div>
 
   <div class="settings-group animate-in">
-    <ion-list class="surface-card" lines="inset">
-      <ion-item button (click)="clearData()" lines="none">
+    <ion-list class="surface-card" lines="none">
+      <ion-item button detail="false" (click)="clearData()">
         <ion-icon name="trash-outline" slot="start" color="danger"></ion-icon>
         <ion-label color="danger">
           <h3>Cancella tutti i dati</h3>
-          <p>Operazione irreversibile</p>
+          <p>Da questo dispositivo · resta un backup automatico</p>
         </ion-label>
       </ion-item>
     </ion-list>

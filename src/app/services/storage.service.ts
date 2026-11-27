@@ -7,8 +7,12 @@ import { UserPreferences, DEFAULT_PREFERENCES } from '../models/user-preferences
 import { LoyaltyCard } from '../models/loyalty-card.model';
 import { MOCK_TRANSACTIONS, MOCK_BUDGETS, MOCK_GOALS } from '../core/mock-data';
 import { localChanges$ } from '../core/local-changes';
+import { secureStore } from '../core/secure-store';
 
-/** Dati personali sincronizzati con l'account (tabella personal_data). */
+/**
+ * Dati personali: restano SOLO sul dispositivo, cifrati (secure-store). Vanno sul cloud solo con il backup cifrato
+ * scelto dall'utente (SyncService.backupToCloud).
+ */
 export interface PersonalSnapshot {
   transactions: Transaction[];
   budgets: Budget[];
@@ -26,8 +30,6 @@ const KEYS = {
   loyaltyCards: 'finanzai_loyalty_cards',
 };
 
-/** Chiavi che fanno parte dei dati personali sincronizzati. */
-export const PERSONAL_KEYS = new Set([KEYS.transactions, KEYS.budgets, KEYS.goals, KEYS.loyaltyCards]);
 export const PREFS_KEY = KEYS.preferences;
 
 @Injectable({ providedIn: 'root' })
@@ -54,13 +56,13 @@ export class StorageService {
   get prefsSnapshot(): UserPreferences      { return this.prefs$.value; }
 
   async init(): Promise<void> {
-    const seeded = localStorage.getItem(KEYS.seeded);
+    const seeded = secureStore.getItem(KEYS.seeded);
     if (!seeded) {
       this.save(KEYS.transactions, MOCK_TRANSACTIONS);
       this.save(KEYS.budgets,      MOCK_BUDGETS);
       this.save(KEYS.goals,        MOCK_GOALS);
-      localStorage.setItem(KEYS.seeded, '1');
-      localStorage.setItem(KEYS.demoActive, '1');
+      secureStore.setItem(KEYS.seeded, '1');
+      secureStore.setItem(KEYS.demoActive, '1');
     }
     this.transactions$.next(this.load<Transaction[]>(KEYS.transactions) ?? []);
     this.budgets$.next(this.load<Budget[]>(KEYS.budgets)               ?? []);
@@ -68,7 +70,7 @@ export class StorageService {
     // Le preferenze salvate da versioni precedenti non hanno i campi nuovi: si completano con i default.
     this.prefs$.next({ ...DEFAULT_PREFERENCES, ...(this.load<Partial<UserPreferences>>(KEYS.preferences) ?? {}) });
     this.loyaltyCards$.next(this.load<LoyaltyCard[]>(KEYS.loyaltyCards) ?? []);
-    this.demoActive$.next(localStorage.getItem(KEYS.demoActive) === '1');
+    this.demoActive$.next(secureStore.getItem(KEYS.demoActive) === '1');
   }
 
   /** Rimuove i dati dimostrativi precaricati e lascia l'app pronta per l'uso reale. */
@@ -79,7 +81,7 @@ export class StorageService {
     this.transactions$.next([]);
     this.budgets$.next([]);
     this.goals$.next([]);
-    localStorage.removeItem(KEYS.demoActive);
+    secureStore.removeItem(KEYS.demoActive);
     this.demoActive$.next(false);
   }
 
@@ -174,7 +176,7 @@ export class StorageService {
     return { added, updated };
   }
 
-  // ─── Sincronizzazione account ──────────────────────────────────────────────
+  // ─── Istantanea dei dati personali (backup) ───────────────────────────────
   collectPersonal(): PersonalSnapshot {
     return {
       transactions: this.transactions$.value,
@@ -208,25 +210,39 @@ export class StorageService {
     budgets: Budget[];
     goals: Goal[];
     preferences: UserPreferences;
+    loyaltyCards?: LoyaltyCard[];
   }): void {
+    const prefs = { ...DEFAULT_PREFERENCES, ...(data.preferences ?? {}) };
     this.save(KEYS.transactions, data.transactions);
     this.save(KEYS.budgets,      data.budgets);
     this.save(KEYS.goals,        data.goals);
-    this.save(KEYS.preferences,  data.preferences);
+    this.save(KEYS.preferences,  prefs);
     this.transactions$.next(data.transactions);
     this.budgets$.next(data.budgets);
     this.goals$.next(data.goals);
-    this.prefs$.next(data.preferences);
+    this.prefs$.next(prefs);
+    if (data.loyaltyCards) {
+      this.save(KEYS.loyaltyCards, data.loyaltyCards);
+      this.loyaltyCards$.next(data.loyaltyCards);
+    }
+    if (this.demoActive$.value) { secureStore.removeItem(KEYS.demoActive); this.demoActive$.next(false); }
+  }
+
+  /** Svuota i dati personali di questo dispositivo (il backup automatico resta). */
+  clearPersonal(): void {
+    this.applyPersonal({ transactions: [], budgets: [], goals: [], loyaltyCards: [] });
+    secureStore.removeItem(KEYS.demoActive);
+    this.demoActive$.next(false);
   }
 
   // ─── Internal ──────────────────────────────────────────────────────────────
   private save(key: string, value: unknown, notify = true): void {
-    localStorage.setItem(key, JSON.stringify(value));
+    secureStore.setItem(key, JSON.stringify(value));
     if (notify) localChanges$.next(key);
   }
 
   private load<T>(key: string): T | null {
-    const raw = localStorage.getItem(key);
+    const raw = secureStore.getItem(key);
     return raw ? JSON.parse(raw) as T : null;
   }
 }

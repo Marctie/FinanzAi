@@ -3,6 +3,7 @@ import { BehaviorSubject } from 'rxjs';
 import { Category, CategoryType } from '../models/category.model';
 import { DEFAULT_CATEGORIES } from '../core/categories.constants';
 import { localChanges$ } from '../core/local-changes';
+import { secureStore } from '../core/secure-store';
 
 export const CATEGORIES_KEY = 'finanzai_custom_categories';
 
@@ -74,7 +75,7 @@ export class CategoryService {
   }
 
   private loadCustom(): Category[] {
-    const raw = localStorage.getItem(CUSTOM_KEY);
+    const raw = secureStore.getItem(CUSTOM_KEY);
     return raw ? JSON.parse(raw) as Category[] : [];
   }
 
@@ -85,7 +86,7 @@ export class CategoryService {
   }
 
   private persistCustom(custom: Category[], notify = true): void {
-    localStorage.setItem(CUSTOM_KEY, JSON.stringify(custom));
+    secureStore.setItem(CUSTOM_KEY, JSON.stringify(custom));
     if (notify) localChanges$.next(CUSTOM_KEY);
   }
 }

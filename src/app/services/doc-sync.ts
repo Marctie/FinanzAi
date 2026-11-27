@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { mergeDoc, same } from '../core/merge.util';
+import { secureStore } from '../core/secure-store';
 
 type WithId = { id: string };
 export type Doc = Record<string, WithId[]>;
@@ -8,8 +9,8 @@ interface Base<D> { version: number; data: D }
 
 export interface DocSyncOptions<D extends Doc> {
   client: () => SupabaseClient;
-  table: 'personal_data' | 'wallets';
-  idColumn: 'user_id' | 'id';
+  table: 'wallets';
+  idColumn: 'id';
   id: string;
   keys: (keyof D)[];
   /** Chiave localStorage dove si salva la base (ultima versione sincronizzata). */
@@ -56,7 +57,7 @@ export class DocSync<D extends Doc> {
   }
 
   forget(): void {
-    try { localStorage.removeItem(this.o.baseKey); } catch { /* */ }
+    try { secureStore.removeItem(this.o.baseKey); } catch { /* */ }
   }
 
   private async syncOnce(): Promise<'ok' | 'gone' | 'error' | 'offline'> {
@@ -111,10 +112,10 @@ export class DocSync<D extends Doc> {
   }
 
   private loadBase(): Base<D> | null {
-    try { const raw = localStorage.getItem(this.o.baseKey); return raw ? JSON.parse(raw) : null; } catch { return null; }
+    try { const raw = secureStore.getItem(this.o.baseKey); return raw ? JSON.parse(raw) : null; } catch { return null; }
   }
 
   private saveBase(b: Base<D>): void {
-    try { localStorage.setItem(this.o.baseKey, JSON.stringify(b)); } catch { /* spazio pieno: alla prossima si riunisce */ }
+    try { secureStore.setItem(this.o.baseKey, JSON.stringify(b)); } catch { /* spazio pieno: alla prossima si riunisce */ }
   }
 }

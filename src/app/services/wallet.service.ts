@@ -9,6 +9,7 @@ import {
   EMPTY_WALLET_DATA, MemberBalance, Settlement, SharedExpense, Wallet, WalletData, WalletMember,
 } from '../models/wallet.model';
 import { LoyaltyCard } from '../models/loyalty-card.model';
+import { secureStore } from '../core/secure-store';
 
 const CACHE_KEY = 'finanzai_wallets';                 // elenco wallet + contenuto (funziona offline)
 const BASE_PREFIX = 'finanzai_walletbase_';
@@ -268,10 +269,10 @@ export class WalletService {
 
   private setWallets(list: Wallet[]): void {
     this.wallets$.next(list);
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify(list)); } catch { /* */ }
+    try { secureStore.setItem(CACHE_KEY, JSON.stringify(list)); } catch { /* */ }
   }
 
   private loadCache(): Wallet[] {
-    try { return JSON.parse(localStorage.getItem(CACHE_KEY) ?? '[]'); } catch { return []; }
+    try { return JSON.parse(secureStore.getItem(CACHE_KEY) ?? '[]'); } catch { return []; }
   }
 }

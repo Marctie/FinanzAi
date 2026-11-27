@@ -3,14 +3,17 @@
 App di finanza personale (Angular 20 + Ionic 8 + Capacitor 8) per **Android** (Play Store, `com.finanzai.app`) e come
 **web app installabile su iPhone** (PWA su GitHub Pages: https://marctie.github.io/FinanzAi/).
 
-**Versione attuale: 1.1.2** (Android versionCode 4) · storico in [docs/CHATLOG.md](docs/CHATLOG.md)
+**Versione attuale: 1.2.0** (Android versionCode 5) · storico in [docs/CHATLOG.md](docs/CHATLOG.md)
 
 ## Funzioni
 
 - Movimenti, budget, obiettivi, categorie personalizzate, statistiche e suggerimenti calcolati sul dispositivo.
+- **Dati finanziari solo sul dispositivo e cifrati** (AES-256-GCM), anche con l'account. **Blocco con PIN o password**
+  (che protegge la chiave dei dati), blocco automatico, schermo di privacy in background, **importi nascosti**.
+- **Backup cifrati con password**: su file (su iPhone "Salva su File") e, con l'account, **sul cloud solo su richiesta**
+  e cifrati end-to-end (il server riceve solo dati illeggibili).
 - **Account facoltativo** (Supabase Auth) su web e Android, con **codice di recupero** della password (non serve email).
-- **Sincronizzazione offline-first** tra dispositivi: coda locale, salvataggio con numero di versione, unione a tre vie
-  in caso di conflitto, aggiornamenti in tempo reale (Supabase Realtime).
+  Serve per wallet condivisi, carte condivise e backup sul cloud.
 - **Wallet condivisi** con codice invito: chi ha pagato, importo, suddivisione in parti uguali / percentuale / importi,
   saldi e "chi deve a chi" con il minor numero di passaggi, rimborsi ("Saldato").
 - **Carte fedeltà**: personali o condivise con un wallet, mostrate alla cassa con codice a barre/QR, scansione con la
@@ -37,44 +40,71 @@ App di finanza personale (Angular 20 + Ionic 8 + Capacitor 8) per **Android** (P
 | 6 | Telemetria | ✅ |
 | 7 | Bot Telegram amministratore | ✅ |
 | 8 | Test E2E, privacy policy, Sicurezza dei dati | ✅ |
+| 9 | 1.2.0: dati solo locali e cifrati, PIN, backup cifrati, CSP, nuovo design per iPhone | ✅ |
 
 ## Struttura
 
 ```
 src/app/
-  core/            merge.util.ts (unione a tre vie), balances.util.ts (suddivisioni e saldi), local-changes.ts
+  core/            crypto.util.ts (AES-GCM, PBKDF2), secure-store.ts (archivio cifrato), lock-screen.ts (PIN),
+                   theme.util.ts, pin.util.ts, merge.util.ts (unione a tre vie), balances.util.ts (saldi)
   notifications/   planner.ts  ← UNICO planner delle notifiche, copiato nelle Edge Functions dal deploy
-  services/        auth, sync (+ doc-sync), wallet, notification, telemetry, barcode-scan, storage, category, …
+  services/        auth, sync (wallet + backup cloud), security, backup, wallet, notification, telemetry, storage, …
   components/      auth, recovery-code, expense-form, loyalty-card-form/-view, barcode, pipes/money …
   pages/shared/    scheda "Condivisi" (wallet + carte) e dettaglio wallet
 src/sw.js          service worker (cache offline + notifiche push), solo web
 supabase/          schema.sql (tabelle, RLS, funzioni, recupero, telemetria), cron.sql, functions/
-scripts/           apply-schema, deploy-functions, bump-version, env (legge keystore-privato/secrets.env)
-tests/             logic.test.mts (unità), e2e/ (web con Edge+CDP, Android con emulatore+DevTools, cleanup)
+scripts/           apply-schema, deploy-functions, bump-version, harden-web (CSP), env (legge keystore-privato/secrets.env)
+tests/             logic/mmbackup/crypto.test.mts (unità), e2e/ (web, sicurezza, barra, Android, cleanup)
 android/           progetto nativo Capacitor
 docs/              CHATLOG, guida e stato pubblicazione Play, sicurezza dei dati
 keystore-privato/  ESCLUSA DA GIT: keystore di firma e tutti i segreti
 ```
 
-## Dati e sincronizzazione
+## Dove stanno i dati
 
 | Dove | Cosa | Chi lo vede |
 |---|---|---|
-| `localStorage` (`finanzai_*`) | tutto, anche senza account | solo il dispositivo |
-| `personal_data` (1 documento JSON per utente, con `version`) | movimenti, budget, obiettivi, categorie, carte personali | solo l'utente (RLS) |
+| `localStorage` (`finanzai_*`), **cifrato** (`enc1:…`) | movimenti, budget, obiettivi, categorie, carte personali, backup automatico, cache dei wallet, sessione dell'account | solo il dispositivo (con il PIN: solo chi conosce il PIN) |
+| IndexedDB `finanzai-vault` | chiave AES **non esportabile** (solo senza PIN) | nessuno: il codice può usarla ma non leggerla |
+| `personal_data` (1 riga per utente) | **solo se l'utente preme "Salva backup cifrato sul cloud"**: busta `{encrypted, payload}` cifrata sul telefono con la password di backup | solo l'utente (RLS), e comunque illeggibile senza password |
 | `wallets` (documento JSON `{expenses, loyaltyCards}` con `version`) + `wallet_members` | spese e carte condivise | solo i membri (RLS) |
-| `user_settings` | preferenze personali (tema, valuta, notifiche, orario, fuso) | solo l'utente |
+| `user_settings` | preferenze (tema, valuta, notifiche, orario, fuso) | solo l'utente |
 | `profiles` | nome visibile agli altri membri | solo l'utente (gli altri lo vedono tramite `wallet_members`) |
 | `push_subscriptions` | iscrizioni Web Push | solo l'utente |
 | `recovery_codes`, `recovery_attempts` | hash del codice di recupero, tentativi | nessun client (solo funzioni server) |
 | `app_events` | telemetria | i client possono **solo inserire** |
 
-**Come si sincronizza** (`DocSync`): a ogni modifica locale (raggruppate in 1,2 s), al ritorno online, alla riapertura
-e su evento Realtime si leggono server e "base" (ultima versione sincronizzata dal dispositivo), si uniscono con
-`mergeDoc` (per elemento e poi per campo; stesso campo cambiato da entrambe le parti → vince `updatedAt` più recente)
-e si salva con `update … where version = N` → `N+1`. Se nel frattempo qualcuno ha salvato, si ripete (max 5 volte).
-Al primo login i dati già presenti sul telefono vengono uniti all'account (i dati di esempio vengono rimossi prima);
-se sul dispositivo c'erano dati di un altro account vengono scartati.
+Fino alla 1.1.2 i dati personali si sincronizzavano da soli (`DocSync` su `personal_data`). Dalla **1.2.0** no: i
+vecchi backup in chiaro vengono segnalati in Impostazioni (da sostituire con uno cifrato o da eliminare) e le copie
+locali di sincronizzazione (`finanzai_sync_*`) vengono cancellate all'avvio. All'uscita dall'account i dati personali
+restano sul dispositivo; si cancellano solo la cache dei wallet e l'iscrizione alle notifiche. I promemoria del server
+(`daily-reminders`) non vedono più budget e ricorrenze: vengono calcolati sul telefono all'apertura dell'app.
+
+**Wallet condivisi** (`DocSync`): a ogni modifica, al ritorno online, alla riapertura e su evento Realtime si leggono
+server e "base" (ultima versione sincronizzata dal dispositivo, cifrata in locale), si uniscono con `mergeDoc` (per
+elemento e poi per campo; stesso campo cambiato da entrambe le parti → vince `updatedAt` più recente) e si salva con
+`update … where version = N` → `N+1`. Se nel frattempo qualcuno ha salvato, si ripete (max 5 volte).
+
+## Sicurezza (dalla 1.2.0)
+
+- **Archivio cifrato** (`core/secure-store.ts`): API sincrona come `localStorage` (copia decifrata in memoria caricata
+  all'avvio), scritture cifrate AES-GCM in coda, nome della chiave legato al dato (AAD). Migrazione automatica dei dati
+  in chiaro delle versioni precedenti. Se la chiave manca, i valori illeggibili non vengono sovrascritti in silenzio.
+- **PIN (6 cifre) o password**: chiave casuale avvolta con PBKDF2-SHA256 a 600.000 iterazioni. Lo sblocco avviene
+  **prima dell'avvio di Angular** (`main.ts`): senza PIN l'app non si carica. PIN troppo facili rifiutati; dal 5°
+  errore attese crescenti (30 s → 15 min). Blocco automatico (subito / 1 / 5 / 15 min in background) e schermo di
+  privacy nel selettore delle app. PIN dimenticato: si può solo cancellare e ripartire da un backup.
+- **Backup**: file `{encrypted, payload}` (busta `finanzai-aes-gcm-v1`, PBKDF2 600k) e backup sul cloud con la stessa
+  busta; i backup in chiaro delle versioni precedenti restano importabili. CSV solo dopo conferma (avviso "non cifrato",
+  protezione dalle formule nei fogli di calcolo).
+- **Web**: Content-Security-Policy (`scripts/harden-web.mjs`, applicata da `npm run build:web` e dal workflow): solo
+  codice dell'app, connessioni solo verso il sito e Supabase, niente `eval` (solo `wasm-unsafe-eval` per sql.js),
+  `object-src 'none'`, `base-uri 'self'`, `form-action 'none'`, `Referrer-Policy: no-referrer`.
+  `navigator.storage.persist()` chiede al browser di non svuotare l'archivio.
+- **Limiti noti**: un PIN a 6 cifre ferma chi ha in mano il telefono o una copia dei file, non un attacco offline con
+  molta potenza di calcolo: per la massima sicurezza usare la **password**. Su iPhone la web app perde i dati se si
+  rimuove l'icona dalla schermata Home o si cancellano i dati dei siti in Safari: tenere un backup cifrato.
 
 ## Account e recupero password (senza SMTP)
 
@@ -128,12 +158,12 @@ Nel codice ci sono solo valori pubblici per definizione (URL del progetto, chiav
 ```powershell
 npm ci
 npm start                          # sviluppo
-npm run build:web                  # build web, base /FinanzAi/  (DA POWERSHELL: Git Bash storpia --base-href)
+npm run build:web                  # build web, base /FinanzAi/ + CSP  (DA POWERSHELL: Git Bash storpia --base-href)
 npm run build:android              # build Android, base /  + npx cap sync android
 npm run version:patch              # nuova versione (package, app, versionName, versionCode+1) — a ogni intervento
 npm run db:apply                   # applica supabase/schema.sql + configurazione Auth
 npm run deploy:functions           # copia il planner, imposta i segreti, pubblica le Edge Functions, pianifica pg_cron
-npm run test:logic                 # test di unità (unione a tre vie, suddivisioni, saldi, import Money Manager)
+npm run test:logic                 # test di unità (unione, saldi, import Money Manager, cifratura e PIN)
 ```
 
 Build Android in locale (Gradle non supporta il JDK 25 di sistema):
@@ -151,6 +181,9 @@ cd android; .\gradlew.bat bundleRelease assembleRelease    # AAB per il Play Sto
 - **Android** (emulatore + DevTools della WebView, APK di debug): `node tests/e2e/android.e2e.mjs <invito> <email> <password>`
   (registrazione, ingresso nel wallet, permesso notifiche dopo il tocco, notifica di prova, promemoria pianificati,
   notifica in background per una spesa di un altro membro).
+- **Sicurezza** (solo locale, nessun account): `node tests/e2e/security.e2e.mjs` (migrazione dei dati in chiaro,
+  tema, importi nascosti, PIN con riavvio e PIN sbagliato, backup cifrato da file, CSP senza violazioni).
+- **Barra in basso**: `node tests/e2e/tabs.e2e.mjs`.
 - Alla fine: `npm run test:cleanup` cancella gli utenti `@example.org`, i loro wallet ed eventi.
 
 ## Web app per iPhone (PWA)

@@ -6,6 +6,8 @@ import { AiService, AiInsight } from '../../services/ai.service';
 import { Transaction } from '../../models/transaction.model';
 import { CategoryService } from '../../services/category.service';
 import { BackupService } from '../../services/backup.service';
+import { SecurityService } from '../../services/security.service';
+import { isDarkActive } from '../../core/theme.util';
 
 const DEMO_BANNER_DISMISSED_KEY = 'finanzai_demo_banner_dismissed';
 
@@ -49,6 +51,7 @@ export class DashboardPage implements OnInit, OnDestroy {
     private ai:        AiService,
     private categorySvc: CategoryService,
     private backup:    BackupService,
+    public  security:  SecurityService,
   ) {}
 
   ngOnInit(): void {
@@ -128,11 +131,9 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   private renderBarChart(): void {
     if (!this.barCanvas?.nativeElement || !this.chartData.length) return;
-    const isDark = document.body.classList.contains('ion-palette-dark') ||
-      (!document.body.classList.contains('ion-palette-light') &&
-       window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const isDark = isDarkActive();
     const gridColor  = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
-    const labelColor = isDark ? '#7a9ab8' : '#8fa3ba';
+    const labelColor = isDark ? '#8ea3bb' : '#637085';
 
     const cfg: ChartConfiguration<'bar'> = {
       type: 'bar',
@@ -142,14 +143,14 @@ export class DashboardPage implements OnInit, OnDestroy {
           {
             label: 'Entrate',
             data:  this.chartData.map(d => d.income),
-            backgroundColor: 'rgba(39,174,96,0.75)',
+            backgroundColor: isDark ? '#34c77b' : '#1f9d57',
             borderRadius: 6,
             borderSkipped: false,
           },
           {
             label: 'Uscite',
             data:  this.chartData.map(d => d.expense),
-            backgroundColor: 'rgba(192,57,43,0.65)',
+            backgroundColor: isDark ? '#ff6b5e' : '#d1453b',
             borderRadius: 6,
             borderSkipped: false,
           },
@@ -187,10 +188,8 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   private renderDonutChart(): void {
     if (!this.donutCanvas?.nativeElement || !this.categorySlices.length) return;
-    const isDark = document.body.classList.contains('ion-palette-dark') ||
-      (!document.body.classList.contains('ion-palette-light') &&
-       window.matchMedia('(prefers-color-scheme: dark)').matches);
-    const labelColor = isDark ? '#7a9ab8' : '#8fa3ba';
+    const isDark = isDarkActive();
+    const labelColor = isDark ? '#8ea3bb' : '#637085';
 
     const cfg: ChartConfiguration<'doughnut'> = {
       type: 'doughnut',
@@ -200,7 +199,7 @@ export class DashboardPage implements OnInit, OnDestroy {
           data:            this.categorySlices.map(s => s.amount),
           backgroundColor: this.categorySlices.map(s => s.color),
           borderWidth: 2,
-          borderColor: isDark ? '#152035' : '#ffffff',
+          borderColor: isDark ? '#141d2b' : '#ffffff',
           hoverOffset: 6,
         }],
       },

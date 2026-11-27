@@ -2,7 +2,11 @@
   <ion-toolbar>
     <app-logo size="sm" slot="start"></app-logo>
     <ion-buttons slot="end">
-      <ion-button routerLink="/tabs/insights" fill="clear">
+      <ion-button fill="clear" (click)="security.toggleHideAmounts()" data-testid="toggle-amounts"
+        aria-label="Mostra o nascondi gli importi">
+        <ion-icon [name]="(security.state$ | async)?.hideAmounts ? 'eye-off-outline' : 'eye-outline'" slot="icon-only"></ion-icon>
+      </ion-button>
+      <ion-button routerLink="/tabs/insights" fill="clear" aria-label="Analisi e suggerimenti">
         <ion-icon name="bulb-outline" slot="icon-only"></ion-icon>
       </ion-button>
     </ion-buttons>

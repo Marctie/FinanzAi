@@ -203,3 +203,67 @@ Richiesta utente: continuare autonomamente fino al completamento di tutto quanto
 - Sulla web app (GitHub Pages, base `/FinanzAi/`) il pulsante **+** portava a `marctie.github.io/tabs/add-transaction` (404): aveva solo un `href` assoluto e niente attributo `tab`. Ora tutti i pulsanti della barra usano `tab=…` (navigazione del router, che rispetta la base); tolti gli `href` assoluti. Su Android funzionava già (base `/`).
 - Nuovo test `tests/e2e/tabs.e2e.mjs`: ogni pulsante della barra resta dentro `/FinanzAi/`.
 - Versione 1.1.2 (Android versionCode 4).
+- Richiesta di fine sessione (rimasta a metà per il limite di utilizzo): "di default i dati devono restare in locale anche
+  su iPhone; il cloud solo se clicco io il bottone del backup". `sync.service.ts` era stato riscritto ma non collegato:
+  completato nella 1.2.0.
+
+---
+
+## 2026-11-27 — Versione 1.2.0: dati solo locali e cifrati, PIN, backup cifrati, nuovo design per iPhone
+
+**Contesto**: l'utente usa l'app soprattutto come web app su iPhone. Richieste: "migliorarla al 300%", dati finanziari
+in locale il più possibile e protetti anche in caso di attacco, CSS sistemato nel miglior modo, pubblicazione su git
+(niente APK per ora). Ritrovata la cronologia: la cartella aperta in VS Code (`Lavoro da eliminare/Finance`) è una copia
+vecchia; il repository vero è `Desktop/Archivio Progetti/Play Store/FinanzAi/FinanzAi`.
+
+**Dati e sicurezza**
+- Dati personali **solo sul dispositivo** anche con l'account (completata la modifica del 17/11): niente più
+  sincronizzazione automatica di `personal_data`; restano sincronizzati solo wallet condivisi e preferenze.
+- **Archivio cifrato** `core/secure-store.ts` + `core/crypto.util.ts`: movimenti, budget, obiettivi, categorie, carte,
+  backup automatico, cache e basi dei wallet e sessione Supabase scritti nel localStorage solo come AES-256-GCM
+  (`enc1:`), con il nome della chiave legato al dato. Chiave del dispositivo non esportabile in IndexedDB. I dati in chiaro
+  delle versioni precedenti vengono cifrati al primo avvio; le copie `finanzai_sync_*` della vecchia sincronizzazione
+  (contenevano i movimenti) vengono eliminate.
+- **Blocco con PIN (6 cifre) o password** (Altro → Sicurezza e privacy): la chiave dei dati è avvolta con PBKDF2-SHA256
+  600.000 iterazioni. Schermata di sblocco in DOM semplice **prima dell'avvio di Angular** (`main.ts`). PIN facili
+  rifiutati, attese crescenti dal 5° errore, blocco automatico (subito/1/5/15 min), schermo di privacy in background,
+  "Hai dimenticato il PIN?" (solo cancellazione e ripristino da backup). Pulsante "Blocca adesso".
+- **Importi nascosti**: occhio in Home (e interruttore in Impostazioni) che sfoca saldi, importi e grafici.
+- **Backup su file cifrato con password** (busta `finanzai-aes-gcm-v1`); su iPhone si apre il foglio di condivisione
+  ("Salva su File"). I vecchi backup in chiaro restano importabili. CSV solo dopo conferma, con protezione dalle formule.
+- **Backup sul cloud cifrato end-to-end**, solo su richiesta: sul server arriva solo la busta cifrata con la password di
+  backup. Ripristino con password, eliminazione, avviso se sul cloud c'è ancora un vecchio backup NON cifrato (1.1.x).
+- Uscita dall'account: i dati personali restano sul dispositivo (prima venivano cancellati); si cancellano solo cache
+  dei wallet e iscrizione push. "Cancella tutti i dati" chiede di scrivere CANCELLA e conserva il backup automatico.
+- **Content-Security-Policy** per la build web (`scripts/harden-web.mjs`, anche nel workflow) + `no-referrer`;
+  disattivato l'inlining dello stile critico di Angular (usava un gestore `onload` in linea). `navigator.storage.persist()`.
+- Privacy policy IT/EN (repository `FinanzAI-Privacy`) aggiornata alla 1.2.0.
+
+**Design (iPhone)**
+- Tema: "Chiaro" non funzionava con l'iPhone in modalità scura (variabili legate solo a `prefers-color-scheme` e classe
+  sul `body`). Ora `html.ion-palette-dark` gestita da `core/theme.util.ts`, palette scura di Ionic a classe, "Automatico"
+  segue iOS in tempo reale, colore della barra di stato aggiornato.
+- Barra in basso: su iPhone lo spazio della barra Home era contato due volte (~70 px vuoti): corretto (verificato con
+  area sicura simulata 47/34 px). Pulsante "+" centrale a cerchio con gradiente.
+- Nuova palette chiara/scura con più contrasto, ombre leggere, raggi coerenti; card dei movimenti con importi non più
+  tagliati; filtri a pillole fino al bordo dello schermo senza doppio rientro; campo importo centrato con "€" dopo il
+  numero; selettore Uscita/Entrata a segmenti; separatori delle liste corretti nel tema scuro; grafici con i colori
+  del tema; `prefers-reduced-motion`, focus visibile, campi a 16 px (niente zoom di iOS).
+- Impostazioni riorganizzate: Sicurezza e privacy, Account, Backup sul cloud, Notifiche, Aspetto (anteprime del tema),
+  Gestione (obiettivi, analisi, categorie, guida), Backup e dati. Guida in-app aggiornata (PIN, cloud, rischi su iPhone).
+
+**Test**
+- Unità: 26 superati (11 logica, 5 Money Manager, 10 nuovi di cifratura e PIN).
+- E2E sicurezza (nuovo `tests/e2e/security.e2e.mjs`): 8/8 — migrazione dati in chiaro, nessun dato leggibile nel
+  localStorage, tema, importi nascosti, PIN debole rifiutato, al riavvio l'app non parte senza PIN, PIN errato
+  rifiutato, backup cifrato da file (password errata rifiutata), CSP senza violazioni.
+- E2E web contro Supabase (`web.e2e.mjs`, passo 7 riscritto): 14/14 — nulla su `personal_data` senza richiesta, backup
+  cloud illeggibile sul server, dati conservati dopo l'uscita, ripristino solo con la password giusta. Utenti di test
+  cancellati (`npm run test:cleanup`).
+- Barra in basso (`tabs.e2e.mjs`): OK.
+
+**Da sapere**
+- Versione 1.2.0 (Android versionCode 5). APK/AAB non generati (non richiesti).
+- I promemoria push del server su budget/ricorrenze non hanno più i dati (restano solo sul telefono): sul web vengono
+  calcolati all'apertura dell'app. Gli avvisi dei wallet condivisi funzionano come prima.
+- Se sul cloud c'è ancora il vecchio backup in chiaro della 1.1.x, l'app lo segnala: conviene sostituirlo o eliminarlo.

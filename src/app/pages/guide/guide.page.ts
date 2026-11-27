@@ -74,7 +74,23 @@ export class GuidePage {
       items: [
         {
           q: 'Dove sono salvati i miei dati?',
-          a: 'Senza account restano solo sul tuo dispositivo. Se crei un account (facoltativo, da Altro → Account) vengono sincronizzati in modo sicuro su server in UE, così li ritrovi su telefono e web. Nessuna pubblicità.',
+          a: 'Solo su questo dispositivo, CIFRATI (AES-256), anche se hai un account. Non vengono mai inviati da soli a nessun server: vanno sul cloud solo se premi tu "Salva backup cifrato sul cloud", e anche in quel caso partono già cifrati con una password che conosci solo tu. Fanno eccezione i wallet condivisi, che per funzionare devono essere visibili agli altri membri. Nessuna pubblicità, nessun tracciamento.',
+        },
+        {
+          q: 'Come proteggo l\'app con un PIN?',
+          a: 'Altro → Sicurezza e privacy → "Attiva PIN o password". Da quel momento i dati si aprono solo con il codice: senza, nemmeno chi ha il telefono sbloccato (o una copia dei suoi file) può leggerli. Puoi scegliere dopo quanto tempo in background richiederlo e coprire l\'app nell\'anteprima delle app aperte. Dopo 5 tentativi sbagliati bisogna attendere, con attese sempre più lunghe.',
+        },
+        {
+          q: 'E se dimentico il PIN?',
+          a: 'Per proteggerti nessuno può recuperarlo, nemmeno lo sviluppatore: puoi solo cancellare i dati dal dispositivo e ripartire da un backup cifrato (file o cloud) con la sua password. Per questo conviene fare un backup ogni tanto.',
+        },
+        {
+          q: 'Come nascondo gli importi in pubblico?',
+          a: 'Tocca l\'occhio in alto nella Home: saldi, importi e grafici vengono sfocati finché non lo tocchi di nuovo.',
+        },
+        {
+          q: 'Su iPhone, quando rischio di perdere i dati?',
+          a: 'iOS cancella i dati di una web app se elimini la sua icona dalla schermata Home o se cancelli i dati dei siti web da Impostazioni → Safari. Aprila sempre dall\'icona nella schermata Home e tieni un backup cifrato aggiornato (Altro → Backup e dati).',
         },
         {
           q: 'Come funzionano i wallet condivisi?',
@@ -90,11 +106,11 @@ export class GuidePage {
         },
         {
           q: 'Come faccio un backup?',
-          a: 'Altro → Backup e dati → "Esporta backup completo" scarica un file JSON con tutti i tuoi dati. Per ripristinarlo su questo o un altro dispositivo, usa "Ripristina da backup" e seleziona il file: l\'app verifica automaticamente che non sia corrotto prima di importarlo.',
+          a: 'Altro → Backup e dati → "Esporta backup cifrato": scegli una password e il file viene protetto con essa (su iPhone si apre il menu di condivisione: scegli "Salva su File"). Per ripristinarlo su questo o un altro dispositivo usa "Ripristina da file" e inserisci la password: l\'app verifica che il file non sia stato alterato. Con un account puoi anche salvare un backup cifrato sul cloud.',
         },
         {
           q: 'Cosa succede se cancello tutti i dati?',
-          a: 'L\'operazione in Altro → "Cancella tutti i dati" è irreversibile e cancella transazioni, budget, obiettivi e categorie personalizzate dal dispositivo. Fai sempre un backup prima, se vuoi conservare una copia.',
+          a: 'Altro → "Cancella tutti i dati" elimina movimenti, budget, obiettivi, categorie e carte personali da questo dispositivo. Resta un backup automatico locale (ripristinabile da Backup e dati); per sicurezza fai anche un backup cifrato prima.',
         },
       ],
     },

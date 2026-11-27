@@ -15,8 +15,42 @@
 .danger-btn { margin-top: 24px; }
 
 app-shared, app-wallet-detail {
-  .settings-group { padding: 0 16px; margin: 16px 0; }
-  ion-list.surface-card { background: var(--surface); border-radius: 16px; padding: 0; overflow: hidden; }
+  .settings-group { margin: 16px 0; }
+}
+
+// Sicurezza e privacy (Impostazioni)
+.security-hero {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 4px 14px;
+  align-items: center;
+  margin-bottom: 12px;
+  padding: 18px;
+  h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+  p { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--text-muted); }
+  ion-button { grid-column: 1 / -1; margin-top: 12px; }
+  &.is-locked .security-hero-icon { background: rgba(var(--ion-color-success-rgb), .14); color: var(--color-positive); }
+}
+.security-hero-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 26px;
+}
+.cloud-warning {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+  border: 1px solid rgba(var(--ion-color-warning-rgb), .45);
+  background: rgba(var(--ion-color-warning-rgb), .08);
+  ion-icon { font-size: 22px; color: var(--color-warning); flex-shrink: 0; margin-top: 1px; }
+  p { margin: 0; font-size: 13.5px; line-height: 1.45; }
 }
 
 // Accesso

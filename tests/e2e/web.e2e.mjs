@@ -1,7 +1,7 @@
 // Test E2E reale della web app (Edge headless + CDP) contro il vero progetto Supabase.
 // Due "persone" in contesti isolati: registrazione + codice di recupero, wallet con invito, spese e saldi,
-// avvisi in tempo reale in app, carte fedeltà condivise, offline + unione a tre vie, sincronizzazione dei dati
-// personali, recupero password con codice, telemetria senza contenuti.
+// avvisi in tempo reale in app, carte fedeltà condivise, offline + unione a tre vie, dati personali solo sul
+// dispositivo + backup cifrato sul cloud su richiesta, recupero password con codice, telemetria senza contenuti.
 //
 // Prerequisiti: build web in www/ (npm run build:web), server `node tests/e2e/serve.mjs www 8765`,
 // Edge avviato con --remote-debugging-port=9333. Gli utenti creati sono @example.org: si cancellano con
@@ -148,7 +148,7 @@ try {
   assert.equal(w.data.expenses.length, 4);
   ok(`offline: entrambe le spese salvate e unite (versione ${w.version}, 4 spese sul server)`);
 
-  // ── 7. Dati personali sincronizzati (personal_data) ──────────────────────
+  // ── 7. Dati personali: SOLO sul dispositivo; sul cloud solo il backup cifrato chiesto dall'utente ──
   await a.goto(BASE + 'tabs/shared?tab=cards');
   await a.click('[data-testid=card-add]');
   await a.type('[data-testid=card-store]', 'Libreria');
@@ -157,15 +157,21 @@ try {
   const users = await rest(`profiles?select=user_id,display_name&display_name=in.(${A.name},${B.name})`);
   A.id = users.find(u => u.display_name === A.name).user_id;
   B.id = users.find(u => u.display_name === B.name).user_id;
-  let personal;
-  for (let i = 0; i < 40; i++) {
-    [personal] = await rest(`personal_data?select=data,version&user_id=eq.${A.id}`);
-    if (personal?.data?.loyaltyCards?.length) break;
-    await sleep(500);
-  }
-  assert.equal(personal.data.loyaltyCards[0].store, 'Libreria');
-  ok('carta personale sincronizzata nei dati personali dell\'account (non visibile a B)');
+  await sleep(4000);
+  assert.equal((await rest(`personal_data?select=user_id&user_id=eq.${A.id}`)).length, 0, 'nessun dato personale sul server senza richiesta');
   assert.ok(!(await b.text()).includes('Libreria'));
+  ok('carta personale salvata solo sul dispositivo: nulla sul server, non visibile a B');
+
+  const BACKUP_PW = 'Backup-Segreto-42';
+  await a.goto(BASE + 'tabs/settings');
+  await a.click('[data-testid=cloud-backup]');
+  await a.alert([BACKUP_PW, BACKUP_PW], 'OK');
+  await a.waitFor(`[...document.querySelectorAll('ion-toast')].some(t => (t.message || '').includes('Backup cifrato salvato'))`, 30000, 'backup sul cloud');
+  const [cloudRow] = await rest(`personal_data?select=data&user_id=eq.${A.id}`);
+  const cloudJson = JSON.stringify(cloudRow.data);
+  assert.equal(cloudRow.data.encrypted, true);
+  for (const secret of ['Libreria', '9788804668237', 'Cena']) assert.ok(!cloudJson.includes(secret), `il backup sul server contiene "${secret}"`);
+  ok('backup sul cloud cifrato end-to-end: sul server nessun dato leggibile');
 
   // ── 8. Uscita e recupero password con il codice ──────────────────────────
   await a.goto(BASE + 'tabs/settings');
@@ -187,7 +193,19 @@ try {
   await a.click('[data-testid=recovery-done]');
   await a.waitFor(`document.querySelector('[data-testid=settings-email]')?.textContent.includes(${JSON.stringify(A.email)})`, 15000, 'di nuovo collegato');
   ok('password reimpostata con email + codice; il codice usato non vale più, mostrato quello nuovo');
-  await hasText(a, 'Libreria').catch(() => undefined);
+
+  // Dopo l'uscita i dati personali sono rimasti sul dispositivo; il ripristino dal cloud chiede la password del backup.
+  await a.click('[data-testid=cloud-restore]');
+  await a.alertButton('Ripristina');
+  await a.alert(['password-sbagliata'], 'OK');
+  await a.waitFor(`[...document.querySelectorAll('ion-toast')].some(t => (t.message || '').includes('Password del backup errata'))`, 30000, 'password errata');
+  await a.click('[data-testid=cloud-restore]');
+  await a.alertButton('Ripristina');
+  await a.alert([BACKUP_PW], 'OK');
+  await a.waitFor(`[...document.querySelectorAll('ion-toast')].some(t => (t.message || '').includes('Ripristinati'))`, 30000, 'ripristino dal cloud');
+  await a.goto(BASE + 'tabs/shared?tab=cards');
+  await hasText(a, 'Libreria');
+  ok('dati personali conservati dopo l\'uscita; ripristino dal cloud solo con la password giusta');
 
   // ── 9. Telemetria: eventi presenti, nome messo dal server, nessun contenuto ───
   await sleep(8000);
