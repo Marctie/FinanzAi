@@ -237,7 +237,11 @@ vecchia; il repository vero è `Desktop/Archivio Progetti/Play Store/FinanzAi/Fi
   dei wallet e iscrizione push. "Cancella tutti i dati" chiede di scrivere CANCELLA e conserva il backup automatico.
 - **Content-Security-Policy** per la build web (`scripts/harden-web.mjs`, anche nel workflow) + `no-referrer`;
   disattivato l'inlining dello stile critico di Angular (usava un gestore `onload` in linea). `navigator.storage.persist()`.
-- Privacy policy IT/EN (repository `FinanzAI-Privacy`) aggiornata alla 1.2.0.
+- Privacy policy IT/EN (repository `FinanzAI-Privacy`) aggiornata alla 1.2.0 e pubblicata su GitHub, MA il sito
+  https://marctie.github.io/FinanzAI-Privacy/ non si aggiorna dal 25/08/2026: GitHub Pages è impostato su `main` →
+  `/docs`, mentre le pagine sono nella radice (ogni build fallisce con "No such file or directory /docs"). Quindi neanche
+  la versione del 17/11 è mai andata online. Soluzione: spostare `index.html`/`en.html` in `docs/` oppure impostare
+  Settings → Pages → Branch `main` / `(root)`. In attesa di decisione dell'utente.
 
 **Design (iPhone)**
 - Tema: "Chiaro" non funzionava con l'iPhone in modalità scura (variabili legate solo a `prefers-color-scheme` e classe
