@@ -67,11 +67,21 @@
 .currency-sym {
   grid-row: 1;
   grid-column: 3;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+  padding: 4px 8px 4px 10px;
+  border: 0;
+  border-radius: 100px;
+  background: var(--surface-alt);
   font-family: var(--font-display);
-  font-size: clamp(28px, 9vw, 40px);
-  color: var(--text-muted);
+  font-size: clamp(26px, 8vw, 36px);
+  color: var(--ion-text-color);
   line-height: 1;
-  padding-left: 8px;
+  cursor: pointer;
+  ion-icon { font-size: 14px; color: var(--text-muted); }
 }
 
 .form-section { padding: 0; }

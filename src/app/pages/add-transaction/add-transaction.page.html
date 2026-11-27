@@ -7,7 +7,7 @@
     </ion-buttons>
     <ion-title>{{ isEditMode ? 'Modifica' : 'Nuova transazione' }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="save()" [disabled]="form.invalid" fill="solid" shape="round" color="primary">
+      <ion-button (click)="save()" [disabled]="!canSave" fill="solid" shape="round" color="primary" data-testid="tx-save">
         {{ isEditMode ? 'Aggiorna' : 'Salva' }}
       </ion-button>
     </ion-buttons>
@@ -29,7 +29,8 @@
 
   <!-- Importo -->
   <div class="amount-input-wrap">
-    <span class="currency-sym">€</span>
+    <button type="button" class="currency-sym" (click)="chooseCurrency()" data-testid="currency-btn"
+      aria-label="Cambia valuta">{{ currencySymbol }}<ion-icon name="chevron-down"></ion-icon></button>
     <input
       class="amount-input num"
       type="number"
@@ -37,8 +38,14 @@
       placeholder="0,00"
       formControlName="amount"
       min="0"
-      step="0.01" />
+      step="0.01"
+      data-testid="amount-input" />
   </div>
+  <button type="button" class="fx-line" *ngIf="isForeign" (click)="editRate()" data-testid="fx-line"
+    [class.missing]="!fx && !rateLoading">
+    <ion-icon name="swap-horizontal-outline"></ion-icon>
+    <span>{{ conversionLabel }}</span>
+  </button>
 
   <!-- Form fields -->
   <div class="form-section">
@@ -47,6 +54,7 @@
       <ion-input
         placeholder="Titolo (es. Esselunga, Stipendio…)"
         formControlName="title"
+        data-testid="title-input"
         clearInput>
       </ion-input>
     </ion-item>

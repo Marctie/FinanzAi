@@ -5,6 +5,7 @@ import {
   decryptString, encryptString, generateAesKey, isEncrypted, isPasswordEnvelope, openWithPassword, sealWithPassword,
 } from '../src/app/core/crypto.util.ts';
 import { weakPin } from '../src/app/core/pin.util.ts';
+import { currencyInfo, rateFromEurPerUnit, toEur } from '../src/app/core/currency.ts';
 
 let n = 0;
 const t = async (name: string, fn: () => Promise<void> | void) => { await fn(); n++; console.log('ok', name); };
@@ -70,6 +71,16 @@ await t('backup con password: un file con troppe iterazioni non blocca l\'app', 
 await t('PIN deboli riconosciuti', () => {
   for (const p of ['000000', '111111', '123456', '654321', '121212', '123123', '112233', '345678']) assert.ok(weakPin(p), p);
   for (const p of ['482917', '903164', '275038']) assert.ok(!weakPin(p), p);
+});
+
+await t('valute: conversione in euro con il cambio BCE, arrotondata ai centesimi', () => {
+  assert.equal(toEur(10, 0.83504), 11.98);          // 10 £ con 1 € = 0,83504 £
+  assert.equal(toEur(100, 1), 100);
+  assert.equal(toEur(1000, 174.81), 5.72);           // yen
+  assert.ok(Number.isNaN(toEur(10, 0)));
+  // Cambio inserito a mano "1 £ = 1,20 €" → stessa conversione
+  assert.equal(toEur(10, rateFromEurPerUnit(1.2)), 12);
+  assert.equal(currencyInfo('GBP').symbol, '£');
 });
 
 console.log(`\n${n} test superati`);

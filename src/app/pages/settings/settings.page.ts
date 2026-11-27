@@ -19,6 +19,7 @@ import { BackupService, PasswordRequiredError, RestoreResult, saveFile } from '.
 import { SecurityService, SecurityState } from '../../services/security.service';
 import { ThemeMode } from '../../models/user-preferences.model';
 import { SecretKind } from '../../core/secure-store';
+import { formatMoney } from '../../core/currency';
 
 const BACKUP_PASSWORD_MIN = 8;
 
@@ -402,7 +403,7 @@ export class SettingsPage implements OnInit, OnDestroy {
     if ((await a.onDidDismiss()).role !== 'confirm') return;
 
     const cell = (s: string) => `"${s.replace(/"/g, '""')}"`;
-    const header = ['Data', 'Tipo', 'Importo', 'Categoria', 'Descrizione', 'Note'];
+    const header = ['Data', 'Tipo', 'Importo', 'Categoria', 'Descrizione', 'Note', 'Importo originale', 'Cambio'];
     const rows = txs.map(t => [
       t.date,
       t.type === 'income' ? 'Entrata' : 'Uscita',
@@ -411,6 +412,8 @@ export class SettingsPage implements OnInit, OnDestroy {
       // Niente formule nei fogli di calcolo: un testo che inizia con = + - @ viene reso innocuo.
       cell(this.safeCell(t.title ?? '')),
       cell(this.safeCell(t.notes ?? '')),
+      t.original ? cell(formatMoney(t.original.amount, t.original.currency)) : '',
+      t.original ? `1 ${t.original.currency} = ${(1 / t.original.rate).toFixed(4).replace('.', ',')} EUR` : '',
     ]);
     const csv = [header, ...rows].map(r => r.join(';')).join('\n');
     const r = await saveFile(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }),

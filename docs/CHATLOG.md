@@ -271,3 +271,31 @@ vecchia; il repository vero è `Desktop/Archivio Progetti/Play Store/FinanzAi/Fi
 - I promemoria push del server su budget/ricorrenze non hanno più i dati (restano solo sul telefono): sul web vengono
   calcolati all'apertura dell'app. Gli avvisi dei wallet condivisi funzionano come prima.
 - Se sul cloud c'è ancora il vecchio backup in chiaro della 1.1.x, l'app lo segnala: conviene sostituirlo o eliminarlo.
+
+## 2026-11-27 — Versione 1.3.0: spese in valuta estera (viaggio a Londra)
+
+**Richiesta**: l'utente parte lunedì per Londra e vuole inserire le spese in sterline (o altre valute) con conversione
+automatica in euro.
+
+**Come funziona**
+- Nel modulo della spesa il simbolo accanto all'importo è un pulsante: si sceglie la valuta (EUR, GBP, USD, CHF, JPY,
+  CAD, AUD, SEK, NOK, DKK, PLN, CZK, HUF, TRY, CNY, THB). Sotto l'importo compare "≈ 14,97 € · 1 £ = 1,1975 € (BCE 27/11)".
+- Cambio ufficiale **BCE del giorno della spesa** (cambiando la data si aggiorna) dal servizio pubblico
+  `api.frankfurter.dev` (senza chiave né account; si inviano solo sigla della valuta e data). Toccando la riga del cambio
+  si può inserire quello applicato dalla carta ("1 £ = X €"), con ritorno al cambio BCE.
+- Gli importi dell'app restano **sempre in euro** (totali, budget, grafici, saldi); ogni spesa estera conserva
+  `original: { amount, currency, rate, rateDate, manual? }` e la card mostra anche l'importo originale (es. "12,50 £").
+  In modifica si riapre con la valuta e il cambio originali.
+- L'app **ricorda l'ultima valuta usata** (a Londra propone direttamente GBP) e salva i cambi **cifrati sul telefono**:
+  senza rete usa l'ultimo cambio salvato; se non ne ha nessuno chiede di inserirlo a mano.
+- CSV: nuove colonne "Importo originale" e "Cambio". CSP: autorizzato solo `https://api.frankfurter.dev`.
+- File: `core/currency.ts`, `services/fx.service.ts`, `add-transaction.page.*`, `transaction-card.*`, modello `Transaction`.
+- Guida in-app, README e privacy policy (IT/EN, sezione "Cambi valutari") aggiornati.
+
+**Test**: unità 27 (nuovo test conversioni); E2E nuovo `tests/e2e/fx.e2e.mjs` 5/5 (10 £ → 11,98 € con cambio BCE,
+cambio manuale 1 £ = 1,25 € → 20 £ = 25,00 €, valuta ricordata, offline con cambio salvato, ritorno all'euro, nessuna
+violazione CSP); sicurezza 8/8 e barra in basso ancora OK.
+
+**Stato a fine giornata (27/11)**: web app 1.3.0 pubblicata su GitHub Pages; privacy policy online aggiornata.
+**Prossima sessione**: ci si aggiorna domani. Idee proposte: sblocco con Face ID; APK Android 1.2/1.3 con aggiornamento
+della sezione "Sicurezza dei dati" su Play Console; eventuale riepilogo "spese del viaggio" per valuta.

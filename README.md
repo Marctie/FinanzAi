@@ -3,13 +3,17 @@
 App di finanza personale (Angular 20 + Ionic 8 + Capacitor 8) per **Android** (Play Store, `com.finanzai.app`) e come
 **web app installabile su iPhone** (PWA su GitHub Pages: https://marctie.github.io/FinanzAi/).
 
-**Versione attuale: 1.2.0** (Android versionCode 5) · storico in [docs/CHATLOG.md](docs/CHATLOG.md)
+**Versione attuale: 1.3.0** (Android versionCode 6) · storico in [docs/CHATLOG.md](docs/CHATLOG.md)
 
 ## Funzioni
 
 - Movimenti, budget, obiettivi, categorie personalizzate, statistiche e suggerimenti calcolati sul dispositivo.
 - **Dati finanziari solo sul dispositivo e cifrati** (AES-256-GCM), anche con l'account. **Blocco con PIN o password**
   (che protegge la chiave dei dati), blocco automatico, schermo di privacy in background, **importi nascosti**.
+- **Spese in valuta estera** (1.3.0): si sceglie la valuta accanto all'importo (GBP, USD, CHF…), conversione in euro con
+  il cambio ufficiale BCE del giorno della spesa (api.frankfurter.dev: si inviano solo sigla e data), cambio modificabile a
+  mano, ultima valuta ricordata, cambi salvati cifrati sul telefono per l'uso offline. Importi dell'app sempre in euro;
+  sulla spesa `original: { amount, currency, rate, rateDate, manual? }`. Logica in `core/currency.ts` e `services/fx.service.ts`.
 - **Backup cifrati con password**: su file (su iPhone "Salva su File") e, con l'account, **sul cloud solo su richiesta**
   e cifrati end-to-end (il server riceve solo dati illeggibili).
 - **Account facoltativo** (Supabase Auth) su web e Android, con **codice di recupero** della password (non serve email).
@@ -41,6 +45,7 @@ App di finanza personale (Angular 20 + Ionic 8 + Capacitor 8) per **Android** (P
 | 7 | Bot Telegram amministratore | ✅ |
 | 8 | Test E2E, privacy policy, Sicurezza dei dati | ✅ |
 | 9 | 1.2.0: dati solo locali e cifrati, PIN, backup cifrati, CSP, nuovo design per iPhone | ✅ |
+| 10 | 1.3.0: spese in valuta estera con cambio BCE | ✅ |
 
 ## Struttura
 
@@ -99,7 +104,7 @@ elemento e poi per campo; stesso campo cambiato da entrambe le parti → vince `
   busta; i backup in chiaro delle versioni precedenti restano importabili. CSV solo dopo conferma (avviso "non cifrato",
   protezione dalle formule nei fogli di calcolo).
 - **Web**: Content-Security-Policy (`scripts/harden-web.mjs`, applicata da `npm run build:web` e dal workflow): solo
-  codice dell'app, connessioni solo verso il sito e Supabase, niente `eval` (solo `wasm-unsafe-eval` per sql.js),
+  codice dell'app, connessioni solo verso il sito, Supabase e il servizio dei cambi BCE, niente `eval` (solo `wasm-unsafe-eval` per sql.js),
   `object-src 'none'`, `base-uri 'self'`, `form-action 'none'`, `Referrer-Policy: no-referrer`.
   `navigator.storage.persist()` chiede al browser di non svuotare l'archivio.
 - **Limiti noti**: un PIN a 6 cifre ferma chi ha in mano il telefono o una copia dei file, non un attacco offline con
@@ -184,6 +189,7 @@ cd android; .\gradlew.bat bundleRelease assembleRelease    # AAB per il Play Sto
 - **Sicurezza** (solo locale, nessun account): `node tests/e2e/security.e2e.mjs` (migrazione dei dati in chiaro,
   tema, importi nascosti, PIN con riavvio e PIN sbagliato, backup cifrato da file, CSP senza violazioni).
 - **Barra in basso**: `node tests/e2e/tabs.e2e.mjs`.
+- **Valute**: `node tests/e2e/fx.e2e.mjs` (sterline con cambio BCE, cambio manuale, valuta ricordata, offline, CSP).
 - Alla fine: `npm run test:cleanup` cancella gli utenti `@example.org`, i loro wallet ed eventi.
 
 ## Web app per iPhone (PWA)

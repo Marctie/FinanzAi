@@ -2,6 +2,7 @@ import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { Transaction, PAYMENT_METHODS } from '../../models/transaction.model';
 import { AnalyticsService } from '../../services/analytics.service';
 import { CategoryService } from '../../services/category.service';
+import { formatMoney } from '../../core/currency';
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 
@@ -28,6 +29,12 @@ export class TransactionCardComponent {
   get amountFormatted(): string {
     const sign = this.transaction.type === 'income' ? '+' : '-';
     return `${sign}${this.analytics.formatCurrency(this.transaction.amount, this.transaction.currency)}`;
+  }
+
+  /** Importo nella valuta originale (spese all'estero), es. "£10,70". */
+  get originalFormatted(): string | null {
+    const o = this.transaction?.original;
+    return o ? formatMoney(o.amount, o.currency) : null;
   }
 
   get dateFormatted(): string { return this.analytics.formatDate(this.transaction.date); }

@@ -85,6 +85,10 @@ export class GuidePage {
           a: 'Per proteggerti nessuno può recuperarlo, nemmeno lo sviluppatore: puoi solo cancellare i dati dal dispositivo e ripartire da un backup cifrato (file o cloud) con la sua password. Per questo conviene fare un backup ogni tanto.',
         },
         {
+          q: 'Come registro una spesa all\'estero (es. in sterline)?',
+          a: 'Nel modulo della spesa tocca il simbolo della valuta accanto all\'importo e scegli, ad esempio, GBP. Scrivi l\'importo in sterline: l\'app lo converte in euro con il cambio ufficiale BCE del giorno della spesa e lo mostra sotto. Toccando la riga del cambio puoi inserire quello applicato dalla tua carta. Totali, budget e grafici restano in euro; sulla spesa vedi anche l\'importo originale. L\'app ricorda l\'ultima valuta usata e salva i cambi sul telefono, quindi funziona anche senza internet.',
+        },
+        {
           q: 'Come nascondo gli importi in pubblico?',
           a: 'Tocca l\'occhio in alto nella Home: saldi, importi e grafici vengono sfocati finché non lo tocchi di nuovo.',
         },

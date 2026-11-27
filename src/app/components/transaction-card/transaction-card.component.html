@@ -24,6 +24,7 @@
          [class.amount-positive]="isIncome"
          [class.amount-negative]="!isIncome">
       {{ amountFormatted }}
+      <div class="tx-original num" *ngIf="originalFormatted" data-testid="tx-original">{{ originalFormatted }}</div>
     </div>
   </ion-item>
 

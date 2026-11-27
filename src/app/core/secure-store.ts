@@ -53,7 +53,7 @@ const WRAP_AAD = 'finanzai-vault-key';
 /** Chiavi che contengono dati personali/finanziari: sempre cifrate. */
 const SENSITIVE_KEYS = new Set([
   'finanzai_transactions', 'finanzai_budgets', 'finanzai_goals', 'finanzai_loyalty_cards',
-  'finanzai_custom_categories', 'finanzai_auto_backup', 'finanzai_wallets', 'finanzai_sync_base',
+  'finanzai_custom_categories', 'finanzai_auto_backup', 'finanzai_wallets', 'finanzai_sync_base', 'finanzai_fx_rates',
 ]);
 const SENSITIVE_PREFIXES = ['finanzai_walletbase_', 'sb-finanzai-auth'];
 

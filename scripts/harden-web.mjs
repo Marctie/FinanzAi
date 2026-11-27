@@ -23,7 +23,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",               // Ionic e Angular impostano stili in linea
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  `connect-src 'self' ${supabase} ${wss}`,
+  `connect-src 'self' ${supabase} ${wss} https://api.frankfurter.dev`,   // cambi BCE (solo sigla valuta e data)
   "media-src 'self' blob: mediastream:",            // fotocamera per la scansione delle carte
   "worker-src 'self' blob:",
   "manifest-src 'self'",
