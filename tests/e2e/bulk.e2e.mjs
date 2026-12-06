@@ -59,7 +59,7 @@ try {
   // ── 2. Inserimento ─────────────────────────────────────────────────────────────
   await p.click('ion-modal [data-testid=bulk-import]');
   await p.waitFor(toast('Per categoria'), 15000, 'avviso inserimento con il riepilogo');
-  const header = await p.eval(`document.querySelector('ion-toast.insert-toast')?.header ?? ''`);
+  const header = await p.eval(`[...document.querySelectorAll('ion-toast')].map(t => t.header || '').find(h => h.startsWith('Inseriti')) ?? [...document.querySelectorAll('ion-toast')].map(t => (t.className + ':' + t.header + ':' + t.message).slice(0, 120)).join(' || ')`);
   assert.match(header, /^Inseriti 5 movimenti · uscite/);
   await p.goto(BASE + 'tabs/transactions');
   // la pagina Movimenti mostra il mese corrente: le 3 spese di dicembre (le 2 del 30 novembre sono nel mese prima)
