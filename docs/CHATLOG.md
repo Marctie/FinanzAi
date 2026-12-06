@@ -477,3 +477,16 @@ mano sull'iPhone durante il viaggio, conviene prima "Manda i miei dati" dall'iPh
 dall'interfaccia: 46 righe, 620,06 €); `relay.e2e.mjs` 7/7 con il nuovo passo "inserimento massivo sul PC → un solo
 riepilogo sull'iPhone"; `fx.e2e.mjs` aggiornato alla nuova card 5/5; regressioni barra, sicurezza, analisi, 1.5.0,
 impaginazione OK. Versione 1.6.0 (Android versionCode 9).
+
+**Chiusura della sessione (06/12/2026)**
+- Pubblicate su GitHub Pages la 1.5.0 (commit `b87c35a`) e la 1.6.0 (`3834d84`, più `904c4d9` correzione di un test):
+  deploy riusciti, il bundle online coincide con quello locale. Test rapidi rifatti direttamente sul sito pubblicato
+  (barra, funzioni 1.5.0, inserimento massivo con il file vero di Londra: 46 righe, 620,06 €): tutto OK.
+- Privacy policy IT/EN online alla 1.5.0 (repository `FinanzAI-Privacy`); la 1.6.0 non cambia i dati trattati.
+- File delle spese di Londra: `C:\Users\admin\Desktop\FinanzAI_Londra_dicembre_2026.csv` (inviato anche nella chat),
+  da importare dal PC con Altro → Backup e dati → Inserimento massivo; arriva all'iPhone con il passaggio tra
+  dispositivi all'apertura dell'app, con un unico riepilogo.
+- Memoria di Claude creata (profilo, routine di sessione, ambiente: segreti assenti in questa copia, avvertenze sui test).
+- Prossimi passi possibili: verificare le due righe incerte ("Shade Of Grace", "Anthony Halpin Limited"); Face ID;
+  passaggio automatico anche iPhone → computer; push dal server per avvisare l'iPhone senza aprire l'app (servono i
+  segreti di `keystore-privato/` per pubblicare una funzione); APK Android aggiornato.
