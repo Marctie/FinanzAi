@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { ModalController } from '@ionic/angular';
+import { ModalController, ToastController } from '@ionic/angular';
 import { combineLatest, debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { ThemeService } from './services/theme.service';
 import { StorageService } from './services/storage.service';
@@ -11,8 +11,11 @@ import { CategoryService } from './services/category.service';
 import { NotificationService } from './services/notification.service';
 import { TelemetryService } from './services/telemetry.service';
 import { SecurityService } from './services/security.service';
+import { RecurringService } from './services/recurring.service';
+import { RelayService } from './services/relay.service';
 import { OnboardingComponent } from './components/onboarding/onboarding.component';
 import { RecoveryCodeComponent } from './components/recovery-code/recovery-code.component';
+import { AuthComponent } from './components/auth/auth.component';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { App } from '@capacitor/app';
@@ -40,12 +43,17 @@ export class AppComponent implements OnInit {
     private telemetry: TelemetryService,
     // Creato subito: applica la modalità "importi nascosti" salvata.
     private security: SecurityService,
+    private recurring: RecurringService,
+    private relay: RelayService,
+    private toastCtrl: ToastController,
   ) {}
 
   async ngOnInit(): Promise<void> {
     this.theme.init();
     this.removeLegacySyncCopies();
     await this.storage.init();
+    // scadenze ricorrenti arrivate mentre l'app era chiusa (prima del backup automatico, così ci finiscono dentro)
+    this.recurring.init();
     this.backup.autoBackup();
     this.initNativePlugins();
     if (Capacitor.isNativePlatform()) {
@@ -66,9 +74,11 @@ export class AppComponent implements OnInit {
     } catch (e) {
       this.telemetry.captureError(e, 'auth', { fase: 'avvio' });
     }
+    this.relay.arrived$.subscribe(n => { if (n > 0) this.showArrived(n); });
     this.auth.user$.pipe(map(u => u?.id ?? null), distinctUntilChanged()).subscribe(async id => {
-      if (!id) { this.sync.stop(); return; }
+      if (!id) { this.sync.stop(); this.relay.stop(); return; }
       await this.sync.start(id);
+      this.relay.start(id).catch(e => this.telemetry.captureError(e, 'passaggio', { fase: 'avvio' }));
       await this.ensureRecoveryCode();
       // Con l'account le push del web vanno (ri)collegate all'utente corrente.
       if (this.notifications.isPushSupported && this.storage.prefsSnapshot.notificationsEnabled
@@ -76,6 +86,14 @@ export class AppComponent implements OnInit {
         this.notifications.enablePush();
       }
     });
+  }
+
+  private async showArrived(n: number): Promise<void> {
+    const t = await this.toastCtrl.create({
+      message: n === 1 ? 'Arrivato 1 movimento dall’altro dispositivo' : `Arrivati ${n} movimenti dall’altro dispositivo`,
+      duration: 3500, color: 'success', position: 'top', icon: 'swap-horizontal-outline',
+    });
+    await t.present();
   }
 
   /** Al primo accesso (o se l'account non l'ha mai creato) si genera e si mostra il codice di recupero. */
@@ -150,6 +168,13 @@ export class AppComponent implements OnInit {
       cssClass: 'onboarding-modal',
     });
     await m.present();
-    await m.onDidDismiss();
+    const { data } = await m.onDidDismiss();
+    if (data?.login && this.auth.enabled) {
+      // l'account si inizializza subito dopo: si aspetta che il client sia pronto
+      setTimeout(async () => {
+        const a = await this.modal.create({ component: AuthComponent, componentProps: { mode: 'login' } });
+        await a.present();
+      }, 600);
+    }
   }
 }

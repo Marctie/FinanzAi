@@ -94,5 +94,8 @@
     <ion-button fill="clear" color="medium" size="small" class="skip-btn" (click)="skip()">
       Salta
     </ion-button>
+    <ion-button *ngIf="step === 0" fill="clear" size="small" class="onb-login" (click)="login()" data-testid="onb-login">
+      <ion-icon name="person-circle-outline" slot="start"></ion-icon>Hai già un account? Accedi
+    </ion-button>
   </div>
 </ion-content>

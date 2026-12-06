@@ -256,3 +256,202 @@ export function lastMonths(n: number, today = new Date()): string[] {
 export function monthShort(monthKey: string): string {
   return new Date(+monthKey.slice(0, 4), +monthKey.slice(5, 7) - 1, 1).toLocaleDateString('it-IT', { month: 'short' });
 }
+
+// ─── Andamento per giorno / settimana / mese / anno ─────────────────────────────
+
+export type Granularity = 'day' | 'week' | 'month' | 'year';
+
+export interface Bucket {
+  /** Primo giorno incluso, "YYYY-MM-DD". */
+  start: string;
+  /** Ultimo giorno incluso. */
+  end: string;
+  /** Etichetta completa ("lun 7 dic", "7–13 dic", "Dicembre 2026", "2026"). */
+  label: string;
+  /** Etichetta corta per l'asse del grafico. */
+  short: string;
+  income: number;
+  expense: number;
+  net: number;
+  incomeCount: number;
+  expenseCount: number;
+  /** true se contiene oggi (periodo in corso). */
+  current: boolean;
+  /** true se è tutto nel futuro. */
+  future: boolean;
+}
+
+export const BUCKET_COUNT: Record<Granularity, number> = { day: 31, week: 12, month: 12, year: 5 };
+
+function bucketStart(g: Granularity, d: Date): Date {
+  switch (g) {
+    case 'day': return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    case 'week': return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));   // lunedì
+    case 'month': return new Date(d.getFullYear(), d.getMonth(), 1);
+    case 'year': return new Date(d.getFullYear(), 0, 1);
+  }
+}
+
+function shiftBucket(g: Granularity, d: Date, n: number): Date {
+  switch (g) {
+    case 'day': return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+    case 'week': return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * n);
+    case 'month': return new Date(d.getFullYear(), d.getMonth() + n, 1);
+    case 'year': return new Date(d.getFullYear() + n, 0, 1);
+  }
+}
+
+function bucketLabels(g: Granularity, s: Date, e: Date): { label: string; short: string } {
+  const it = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('it-IT', o);
+  switch (g) {
+    case 'day': return { label: it(s, { weekday: 'short', day: 'numeric', month: 'short' }), short: String(s.getDate()) };
+    case 'week': {
+      const sameMonth = s.getMonth() === e.getMonth();
+      const label = sameMonth
+        ? `${s.getDate()}–${e.getDate()} ${it(e, { month: 'short' })}`
+        : `${it(s, { day: 'numeric', month: 'short' })} – ${it(e, { day: 'numeric', month: 'short' })}`;
+      return { label, short: `${s.getDate()}/${s.getMonth() + 1}` };
+    }
+    case 'month': return { label: capitalize(it(s, { month: 'long', year: 'numeric' })), short: it(s, { month: 'short' }) };
+    case 'year': return { label: String(s.getFullYear()), short: String(s.getFullYear()) };
+  }
+}
+
+/**
+ * Gli ultimi `count` periodi della granularità scelta fino a quello che contiene oggi, spostati di `offset` finestre
+ * (-1 = la finestra precedente). In ordine cronologico.
+ */
+export function buckets(txs: Transaction[], g: Granularity, count = BUCKET_COUNT[g], offset = 0, today = new Date()): Bucket[] {
+  const last = shiftBucket(g, bucketStart(g, today), offset * count);
+  const t = ymd(today);
+  const out: Bucket[] = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const s = shiftBucket(g, last, -i);
+    const next = shiftBucket(g, s, 1);
+    const e = new Date(next.getFullYear(), next.getMonth(), next.getDate() - 1);
+    const start = ymd(s), end = ymd(e);
+    out.push({ start, end, ...bucketLabels(g, s, e), income: 0, expense: 0, net: 0, incomeCount: 0, expenseCount: 0,
+      current: start <= t && t <= end, future: start > t });
+  }
+  if (!out.length) return out;
+  const first = out[0].start, lastEnd = out[out.length - 1].end;
+  for (const tx of txs) {
+    const d = dayOf(tx);
+    if (d < first || d > lastEnd) continue;
+    // ricerca binaria del periodo
+    let lo = 0, hi = out.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (out[mid].start <= d) lo = mid; else hi = mid - 1; }
+    const b = out[lo];
+    if (tx.type === 'income') { b.income += tx.amount; b.incomeCount++; } else { b.expense += tx.amount; b.expenseCount++; }
+  }
+  return out.map(b => ({ ...b, income: round2(b.income), expense: round2(b.expense), net: round2(b.income - b.expense) }));
+}
+
+export interface SideStats {
+  total: number;
+  /** Media sui periodi trascorsi (escluso il futuro). */
+  avg: number;
+  median: number;
+  max: Bucket | null;
+  min: Bucket | null;
+  /** Periodi trascorsi senza movimenti di questo tipo. */
+  empty: number;
+  count: number;
+}
+
+/**
+ * Statistiche di entrate o uscite su una serie di periodi. Con `from` (data del primo movimento) i periodi
+ * precedenti non contano: non sono "periodi a zero", semplicemente non c'erano ancora dati.
+ */
+export function sideStats(bs: Bucket[], side: 'income' | 'expense', from?: string): SideStats {
+  const past = bs.filter(b => !b.future && (!from || b.end >= from));
+  const vals = past.map(b => b[side]);
+  const total = round2(vals.reduce((s, v) => s + v, 0));
+  const sorted = [...vals].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const median = sorted.length ? (sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2) : 0;
+  const nonEmpty = past.filter(b => b[side] > 0);
+  const max = nonEmpty.reduce<Bucket | null>((m, b) => !m || b[side] > m[side] ? b : m, null);
+  const min = nonEmpty.reduce<Bucket | null>((m, b) => !m || b[side] < m[side] ? b : m, null);
+  return {
+    total, avg: past.length ? round2(total / past.length) : 0, median: round2(median), max, min,
+    empty: past.length - nonEmpty.length,
+    count: past.reduce((s, b) => s + (side === 'income' ? b.incomeCount : b.expenseCount), 0),
+  };
+}
+
+export interface AmountBand { label: string; from: number; to: number; amount: number; count: number; pct: number; }
+
+/** Uscite per fascia di importo: quanto pesano le piccole spese rispetto a quelle grandi. */
+export function amountBands(txs: Transaction[]): AmountBand[] {
+  const bands = [
+    { label: 'Fino a 10 €', from: 0, to: 10 }, { label: '10–50 €', from: 10, to: 50 }, { label: '50–100 €', from: 50, to: 100 },
+    { label: '100–500 €', from: 100, to: 500 }, { label: 'Oltre 500 €', from: 500, to: Infinity },
+  ].map(b => ({ ...b, amount: 0, count: 0, pct: 0 }));
+  let total = 0;
+  for (const t of txs) {
+    if (t.type !== 'expense') continue;
+    const b = bands.find(x => t.amount > x.from && t.amount <= x.to) ?? bands[0];
+    b.amount += t.amount; b.count++; total += t.amount;
+  }
+  return bands.map(b => ({ ...b, amount: round2(b.amount), pct: total ? Math.round((b.amount / total) * 1000) / 10 : 0 }));
+}
+
+export interface FixedVariable { fixed: number; variable: number; fixedPct: number; fixedCount: number; variableCount: number; }
+
+/** Uscite fisse (ricorrenti) e variabili. */
+export function fixedVsVariable(txs: Transaction[]): FixedVariable {
+  let fixed = 0, variable = 0, fixedCount = 0, variableCount = 0;
+  for (const t of txs) {
+    if (t.type !== 'expense') continue;
+    if (t.isRecurring || t.recurringId) { fixed += t.amount; fixedCount++; } else { variable += t.amount; variableCount++; }
+  }
+  const tot = fixed + variable;
+  return { fixed: round2(fixed), variable: round2(variable), fixedPct: tot ? Math.round((fixed / tot) * 100) : 0, fixedCount, variableCount };
+}
+
+export interface SpendingHabits {
+  /** Importo medio e mediano di una spesa. */
+  avgTicket: number;
+  medianTicket: number;
+  /** Giorni trascorsi senza nessuna uscita nell'intervallo. */
+  noSpendDays: number;
+  /** Serie più lunga di giorni consecutivi senza spese. */
+  longestNoSpend: number;
+  /** Giorni trascorsi nell'intervallo. */
+  days: number;
+  /** Giorno con la spesa più alta. */
+  topDay: { date: string; amount: number } | null;
+}
+
+/** Abitudini di spesa tra due date (incluse), contando solo i giorni fino a oggi. */
+export function spendingHabits(txs: Transaction[], start: string, end: string, today = new Date()): SpendingHabits {
+  const t = ymd(today);
+  const last = end < t ? end : t;
+  const expenses = txs.filter(x => x.type === 'expense' && dayOf(x) >= start && dayOf(x) <= last);
+  const amounts = expenses.map(x => x.amount).sort((a, b) => a - b);
+  const mid = Math.floor(amounts.length / 2);
+  const daily = dailyExpense(expenses);
+  let noSpendDays = 0, run = 0, longest = 0, days = 0;
+  let topDay: SpendingHabits['topDay'] = null;
+  if (start <= last) {
+    for (let d = parseDay(start); ymd(d) <= last && days < 4000; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      days++;
+      const v = daily.get(ymd(d)) ?? 0;
+      if (v <= 0) { noSpendDays++; run++; longest = Math.max(longest, run); continue; }
+      run = 0;
+      if (!topDay || v > topDay.amount) topDay = { date: ymd(d), amount: v };
+    }
+  }
+  return {
+    avgTicket: amounts.length ? round2(amounts.reduce((s, v) => s + v, 0) / amounts.length) : 0,
+    medianTicket: amounts.length ? round2(amounts.length % 2 ? amounts[mid] : (amounts[mid - 1] + amounts[mid]) / 2) : 0,
+    noSpendDays, longestNoSpend: longest, days, topDay,
+  };
+}
+
+/** Saldo progressivo (cumulato) di una serie di periodi. */
+export function runningBalance(bs: Bucket[]): number[] {
+  let acc = 0;
+  return bs.map(b => round2(acc += b.net));
+}

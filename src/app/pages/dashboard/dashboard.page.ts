@@ -10,15 +10,28 @@ import { AnalyticsService, MonthlyStats } from '../../services/analytics.service
 import { AiService, AiInsight } from '../../services/ai.service';
 import { Transaction } from '../../models/transaction.model';
 import { CategoryService } from '../../services/category.service';
-import { BackupService } from '../../services/backup.service';
+import { BackupService, LAST_BACKUP_KEY } from '../../services/backup.service';
 import { SecurityService } from '../../services/security.service';
+import { AuthService } from '../../services/auth.service';
+import { RecurringService } from '../../services/recurring.service';
+import { RelayService } from '../../services/relay.service';
+import { AuthComponent } from '../../components/auth/auth.component';
+import { Occurrence, dayKey } from '../../core/recurring';
+import { forecastMonth } from '../../core/forecast';
+import { Capacitor } from '@capacitor/core';
+import { User } from '@supabase/supabase-js';
+import { Subscription } from 'rxjs';
 
 const DEMO_BANNER_DISMISSED_KEY = 'finanzai_demo_banner_dismissed';
 const HOME_LAYOUT_KEY = 'finanzai_home_layout';
+const WEB_LOGIN_DISMISSED_KEY = 'finanzai_web_login_dismissed';
+const BACKUP_REMINDER_KEY = 'finanzai_backup_reminder_snooze';
 
 /** Sezioni della Home che si possono nascondere. */
 export const HOME_SECTIONS = [
   { id: 'summary',    label: 'Riepilogo del mese' },
+  { id: 'forecast',   label: 'Stima di fine mese' },
+  { id: 'recurring',  label: 'Ricorrenti in arrivo' },
   { id: 'trend',      label: 'Andamento' },
   { id: 'categories', label: 'Spese per categoria' },
   { id: 'insights',   label: 'Suggerimenti' },
@@ -58,6 +71,16 @@ export class DashboardPage implements OnInit, OnDestroy {
   expenseDelta: number | null = null;
   prevMonthShort = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString('it-IT', { month: 'short' });
   layout: HomeLayout = { hidden: [], trendMonths: 6 };
+  user: User | null = null;
+  /** Sul web, senza account: invito ad accedere (l'account non si vede altrimenti finché non si apre "Altro"). */
+  showWebLogin = false;
+  pending: Occurrence[] = [];
+  nextRecurring: Occurrence[] = [];
+  backupDays: number | null = null;
+  showBackupReminder = false;
+  relayOutbox = 0;
+  relayRole: 'main' | 'send' | null = null;
+  private subs: Subscription[] = [];
 
   private barChart?:   Chart;
   private donutChart?: Chart;
@@ -72,6 +95,9 @@ export class DashboardPage implements OnInit, OnDestroy {
     private alertCtrl: AlertController,
     private modalCtrl: ModalController,
     private router:    Router,
+    public  auth:      AuthService,
+    private recurring: RecurringService,
+    private relay:     RelayService,
   ) {
     try { Object.assign(this.layout, JSON.parse(localStorage.getItem(HOME_LAYOUT_KEY) || '{}')); } catch { /* preferenza facoltativa */ }
   }
@@ -114,13 +140,70 @@ export class DashboardPage implements OnInit, OnDestroy {
   ngOnInit(): void {
     const now = new Date();
     this.currentMonthLabel = now.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
-    this.storage.transactions.subscribe(txs => {
+    this.subs.push(this.storage.transactions.subscribe(txs => {
       this.transactions = txs;
       this.refresh();
       this.isLoading = false;
-    });
+    }));
     const dismissed = localStorage.getItem(DEMO_BANNER_DISMISSED_KEY) === '1';
-    this.storage.demoActive.subscribe(active => this.isDemoActive = active && !dismissed);
+    this.subs.push(this.storage.demoActive.subscribe(active => this.isDemoActive = active && !dismissed));
+    this.subs.push(this.auth.user$.subscribe(u => {
+      this.user = u;
+      let hidden = false;
+      try { hidden = localStorage.getItem(WEB_LOGIN_DISMISSED_KEY) === '1'; } catch { /* */ }
+      this.showWebLogin = !u && this.auth.enabled && !Capacitor.isNativePlatform() && !hidden;
+      this.relayRole = this.relay.role;
+    }));
+    this.subs.push(this.recurring.pending$.subscribe(p => this.pending = p));
+    this.subs.push(this.recurring.rules.subscribe(() => { this.refreshRecurring(); this.refresh(); }));
+    this.subs.push(this.relay.outboxCount$.subscribe(n => this.relayOutbox = n));
+    this.subs.push(this.relay.waitingCount$.subscribe(n => this.relayOutbox = Math.max(n, this.relay.outboxCount$.value)));
+  }
+
+  /** Accesso all'account: sempre raggiungibile dall'icona in alto (anche dal browser del computer). */
+  async openAccount(): Promise<void> {
+    if (this.user || !this.auth.enabled) { this.router.navigate(['/tabs/settings'], { fragment: 'account' }); return; }
+    const m = await this.modalCtrl.create({ component: AuthComponent, componentProps: { mode: 'login' } });
+    await m.present();
+  }
+
+  dismissWebLogin(): void {
+    this.showWebLogin = false;
+    try { localStorage.setItem(WEB_LOGIN_DISMISSED_KEY, '1'); } catch { /* */ }
+  }
+
+  snoozeBackup(): void {
+    this.showBackupReminder = false;
+    try { localStorage.setItem(BACKUP_REMINDER_KEY, String(Date.now())); } catch { /* */ }
+  }
+
+  goBackup(): void { this.router.navigate(['/tabs/settings'], { fragment: 'backup' }); }
+
+  openRecurring(): void { this.router.navigate(['/tabs/recurring']); }
+
+  /** Registra subito una scadenza da confermare con l'importo previsto. */
+  quickConfirm(o: Occurrence): void { this.recurring.confirm(o); }
+
+  recEmoji(id: string): string { return this.categorySvc.getCategoryById(id)?.emoji ?? '🔁'; }
+  recDay(d: string): string {
+    if (d === dayKey(new Date())) return 'oggi';
+    if (d === dayKey(new Date(Date.now() + 86_400_000))) return 'domani';
+    return new Date(d + 'T00:00:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' });
+  }
+
+  private refreshRecurring(): void {
+    const today = dayKey(new Date());
+    this.nextRecurring = this.recurring.upcoming(today, dayKey(new Date(Date.now() + 10 * 86_400_000))).slice(0, 4);
+  }
+
+  /** Promemoria di backup: i dati vivono solo su questo dispositivo, una copia fuori serve. */
+  private refreshBackupReminder(): void {
+    let last: string | null = null, snooze = 0;
+    try { last = localStorage.getItem(LAST_BACKUP_KEY); snooze = Number(localStorage.getItem(BACKUP_REMINDER_KEY) || 0); } catch { /* */ }
+    this.backupDays = last ? Math.floor((Date.now() - new Date(last).getTime()) / 86_400_000) : null;
+    const old = this.backupDays === null || this.backupDays >= 14;
+    const snoozed = Date.now() - snooze < 7 * 86_400_000;
+    this.showBackupReminder = old && !snoozed && !this.isDemoActive && this.transactions.length >= 10;
   }
 
   dismissDemoBanner(): void {
@@ -148,7 +231,13 @@ export class DashboardPage implements OnInit, OnDestroy {
     this.totalIncome  = this.analytics.totalIncome(this.monthlyTx);
     this.totalExpense = this.analytics.totalExpense(this.monthlyTx);
     this.balance      = this.totalIncome - this.totalExpense;
-    this.forecast     = this.ai.forecastEndOfMonth(this.transactions);
+    const now = new Date();
+    const monthEnd = dayKey(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+    const ruleItems = this.recurring.upcoming(dayKey(now), monthEnd).map(o => ({
+      date: o.date, title: o.rule.title, amount: o.rule.amount, type: o.rule.type, category: o.rule.category, source: 'rule' as const,
+    }));
+    this.forecast     = this.transactions.length ? forecastMonth(this.transactions, ruleItems, now).expectedNet : 0;
+    this.refreshBackupReminder();
     this.insights     = this.ai.generateInsights(this.transactions).slice(0, 2);
     this.chartData    = monthlySeries(this.transactions, lastMonths(this.layout.trendMonths))
       .map(m => ({ income: m.income, expense: m.expense, balance: m.net, month: monthShort(m.month) }));
@@ -260,7 +349,7 @@ export class DashboardPage implements OnInit, OnDestroy {
     this.chartsReady = false;
   }
 
-  ngOnDestroy(): void { this.destroyCharts(); }
+  ngOnDestroy(): void { this.destroyCharts(); this.subs.forEach(s => s.unsubscribe()); }
 
   formatCurrency(amount: number): string { return this.analytics.formatCurrency(amount); }
 

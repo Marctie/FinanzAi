@@ -1,0 +1,201 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/insights" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>Andamento</ion-title>
+  </ion-toolbar>
+  <ion-toolbar class="an-toolbar">
+    <div class="an-kinds" role="tablist">
+      <button type="button" *ngFor="let g of grans" class="an-kind" [class.active]="prefs.g === g.id" (click)="setG(g.id)"
+        [attr.data-gran]="g.id">{{ g.label }}</button>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="an-page" data-testid="trends">
+  <div class="an-period">
+    <button type="button" class="an-nav" (click)="shift(-1)" [disabled]="!canGoBack" aria-label="Indietro" data-testid="tr-prev">
+      <ion-icon name="chevron-back-outline"></ion-icon>
+    </button>
+    <div class="an-period-label">
+      <strong data-testid="tr-range">{{ rangeLabel }}</strong>
+      <span>{{ bs.length }} {{ unit(bs.length !== 1) }}</span>
+    </div>
+    <button type="button" class="an-nav" (click)="shift(1)" [disabled]="offset >= 0" aria-label="Avanti">
+      <ion-icon name="chevron-forward-outline"></ion-icon>
+    </button>
+  </div>
+
+  <ng-container *ngIf="hasData; else empty">
+    <!-- Totali e medie, entrate e uscite separate -->
+    <div class="tr-sides">
+      <div class="tr-side surface-card expense">
+        <p class="an-kpi-label"><ion-icon name="arrow-up-circle-outline"></ion-icon> Uscite</p>
+        <p class="an-kpi-value num amount-negative" data-testid="tr-expense">{{ exp.total | money }}</p>
+        <p class="an-kpi-delta" *ngIf="expDelta !== null" [class.up]="expDelta > 0" [class.down]="expDelta < 0">
+          {{ expDelta > 0 ? '▲ +' : expDelta < 0 ? '▼ ' : '= ' }}{{ expDelta }}% sul periodo prima
+        </p>
+        <dl class="tr-stats">
+          <div><dt>Media per {{ unit() }}</dt><dd class="num">{{ exp.avg | money }}</dd></div>
+          <div><dt>Mediana</dt><dd class="num">{{ exp.median | money }}</dd></div>
+          <div *ngIf="exp.max"><dt>{{ unit() | titlecase }} più caro</dt><dd><span class="num">{{ exp.max.expense | money }}</span><small>{{ exp.max.label }}</small></dd></div>
+          <div *ngIf="exp.min && exp.min !== exp.max"><dt>Più leggero</dt><dd><span class="num">{{ exp.min.expense | money }}</span><small>{{ exp.min.label }}</small></dd></div>
+          <div><dt>{{ unit(true) | titlecase }} senza uscite</dt><dd class="num">{{ exp.empty }}</dd></div>
+          <div><dt>Movimenti</dt><dd class="num">{{ exp.count }}</dd></div>
+        </dl>
+      </div>
+      <div class="tr-side surface-card income">
+        <p class="an-kpi-label"><ion-icon name="arrow-down-circle-outline"></ion-icon> Entrate</p>
+        <p class="an-kpi-value num amount-positive" data-testid="tr-income">{{ inc.total | money }}</p>
+        <p class="an-kpi-delta good-up" *ngIf="incDelta !== null" [class.up]="incDelta > 0" [class.down]="incDelta < 0">
+          {{ incDelta > 0 ? '▲ +' : incDelta < 0 ? '▼ ' : '= ' }}{{ incDelta }}% sul periodo prima
+        </p>
+        <dl class="tr-stats">
+          <div><dt>Media per {{ unit() }}</dt><dd class="num">{{ inc.avg | money }}</dd></div>
+          <div><dt>Mediana</dt><dd class="num">{{ inc.median | money }}</dd></div>
+          <div *ngIf="inc.max"><dt>{{ unit() | titlecase }} migliore</dt><dd><span class="num">{{ inc.max.income | money }}</span><small>{{ inc.max.label }}</small></dd></div>
+          <div><dt>Saldo</dt><dd class="num" [class.amount-positive]="net >= 0" [class.amount-negative]="net < 0">{{ net >= 0 ? '+' : '' }}{{ net | money }}</dd></div>
+          <div *ngIf="savingsRate !== null"><dt>Risparmiato</dt><dd class="num">{{ savingsRate }}% delle entrate</dd></div>
+          <div><dt>Movimenti</dt><dd class="num">{{ inc.count }}</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Grafico -->
+    <div class="an-card surface-card">
+      <div class="an-card-head">
+        <div class="an-switch">
+          <button type="button" [class.active]="prefs.view === 'both'" (click)="setView('both')">Tutto</button>
+          <button type="button" [class.active]="prefs.view === 'expense'" (click)="setView('expense')" data-testid="tr-view-expense">Uscite</button>
+          <button type="button" [class.active]="prefs.view === 'income'" (click)="setView('income')">Entrate</button>
+        </div>
+        <div class="an-switch" *ngIf="prefs.view === 'both'">
+          <button type="button" [class.active]="prefs.line === 'net'" (click)="setLine('net')" title="Saldo di ogni periodo">Saldo</button>
+          <button type="button" [class.active]="prefs.line === 'running'" (click)="setLine('running')" title="Saldo accumulato">Cumulato</button>
+        </div>
+      </div>
+      <div class="an-chart tall"><canvas #chart></canvas></div>
+      <p class="an-foot">Tocca una barra per vedere il dettaglio di quel {{ unit() }}.</p>
+    </div>
+
+    <!-- Periodo per periodo -->
+    <div class="an-card surface-card">
+      <p class="an-card-title">{{ unit(true) | titlecase }}, dal più recente</p>
+      <div class="tr-rows">
+        <ng-container *ngFor="let b of rows">
+          <button type="button" class="tr-row" [class.open]="open === b.start" [class.current]="b.current" (click)="toggleRow(b)" [attr.data-start]="b.start">
+            <span class="tr-row-label">{{ b.label }}<small *ngIf="b.current">in corso</small></span>
+            <span class="tr-row-bars" aria-hidden="true">
+              <span class="in" [style.width.%]="barPct(b.income)"></span>
+              <span class="out" [style.width.%]="barPct(b.expense)"></span>
+            </span>
+            <span class="tr-row-nums num">
+              <span class="amount-positive" *ngIf="b.income">+{{ b.income | money }}</span>
+              <span class="amount-negative" *ngIf="b.expense">−{{ b.expense | money }}</span>
+              <span class="muted" *ngIf="!b.income && !b.expense">—</span>
+            </span>
+          </button>
+          <div class="tr-detail" *ngIf="open === b.start">
+            <p class="tr-detail-net">Saldo <strong class="num" [class.amount-positive]="b.net >= 0" [class.amount-negative]="b.net < 0">{{ b.net >= 0 ? '+' : '' }}{{ b.net | money }}</strong>
+              · {{ b.expenseCount }} uscite · {{ b.incomeCount }} entrate</p>
+            <div class="tr-detail-cats" *ngIf="openCats.expense.length || openCats.income.length">
+              <button type="button" class="chip-cat" *ngFor="let c of openCats.expense" (click)="openCategory(c.id)" [style.borderColor]="c.color + '66'">
+                {{ c.emoji }} {{ c.name }} <strong class="num">{{ c.amount | money }}</strong>
+              </button>
+              <button type="button" class="chip-cat income" *ngFor="let c of openCats.income" (click)="openCategory(c.id)">
+                {{ c.emoji }} {{ c.name }} <strong class="num">+{{ c.amount | money }}</strong>
+              </button>
+            </div>
+            <button type="button" class="an-row as-btn" *ngFor="let t of openTxs" (click)="openTx(t)">
+              <span class="an-row-icon">{{ catEmoji(t.category) }}</span>
+              <span class="an-row-name">{{ t.title }}<small>{{ t.date | date:'dd/MM/yy' }}</small></span>
+              <span class="an-row-amount num" [class.amount-positive]="t.type === 'income'">{{ t.type === 'income' ? '+' : '' }}{{ t.amount | money }}</span>
+            </button>
+            <p class="hint" *ngIf="!openTxs.length">Nessun movimento.</p>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+
+    <p class="section-title tr-more">Altre analisi del periodo</p>
+    <div class="tr-grid">
+      <!-- Categorie -->
+      <div class="an-card surface-card" *ngIf="topExpenseCats.length">
+        <p class="an-card-title">Dove vanno le uscite</p>
+        <button type="button" class="an-cat" *ngFor="let r of topExpenseCats" (click)="openCategory(r.id)">
+          <span class="an-cat-icon" [style.background]="r.color + '26'">{{ r.emoji }}</span>
+          <span class="an-cat-main">
+            <span class="an-cat-top"><span class="an-cat-name">{{ r.name }}</span><span class="an-cat-amount num">{{ r.amount | money }}</span></span>
+            <span class="an-bar"><span [style.width.%]="r.pct" [style.background]="r.color"></span></span>
+          </span>
+        </button>
+      </div>
+      <div class="an-card surface-card" *ngIf="topIncomeCats.length">
+        <p class="an-card-title">Da dove arrivano le entrate</p>
+        <button type="button" class="an-cat" *ngFor="let r of topIncomeCats" (click)="openCategory(r.id)">
+          <span class="an-cat-icon" [style.background]="r.color + '26'">{{ r.emoji }}</span>
+          <span class="an-cat-main">
+            <span class="an-cat-top"><span class="an-cat-name">{{ r.name }}</span><span class="an-cat-amount num">{{ r.amount | money }}</span></span>
+            <span class="an-bar"><span [style.width.%]="r.pct" [style.background]="r.color"></span></span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Fisse e variabili -->
+      <div class="an-card surface-card" *ngIf="fv.fixed + fv.variable > 0">
+        <p class="an-card-title">Spese fisse e variabili</p>
+        <div class="tr-split" role="img" [attr.aria-label]="'Fisse ' + fv.fixedPct + '%'">
+          <span class="fixed" [style.width.%]="fv.fixedPct"></span><span class="var" [style.width.%]="100 - fv.fixedPct"></span>
+        </div>
+        <div class="tr-legend">
+          <span><i class="fixed"></i>Fisse (ricorrenti) <strong class="num">{{ fv.fixed | money }}</strong> · {{ fv.fixedPct }}%</span>
+          <span><i class="var"></i>Variabili <strong class="num">{{ fv.variable | money }}</strong> · {{ 100 - fv.fixedPct }}%</span>
+        </div>
+        <p class="an-foot">Le fisse sono i movimenti ricorrenti 🔁: <a routerLink="/tabs/recurring">gestisci le ricorrenze</a>.</p>
+      </div>
+
+      <!-- Fasce di importo -->
+      <div class="an-card surface-card" *ngIf="exp.count">
+        <p class="an-card-title">Piccole e grandi spese</p>
+        <div class="an-pay" *ngFor="let b of bands">
+          <span class="tr-band-label">{{ b.label }}</span>
+          <span class="an-cat-main">
+            <span class="an-cat-top"><span class="muted">{{ b.count }} spes{{ b.count === 1 ? 'a' : 'e' }}</span><span class="num">{{ b.amount | money }}</span></span>
+            <span class="an-bar"><span [style.width.%]="b.pct"></span></span>
+          </span>
+        </div>
+        <p class="an-foot" *ngIf="bands[0].count >= 5">Le spese sotto i 10 € sono {{ bands[0].count }} e valgono {{ bands[0].amount | money }}: piccole, ma si sommano.</p>
+      </div>
+
+      <!-- Abitudini -->
+      <div class="an-card surface-card" *ngIf="habits.days">
+        <p class="an-card-title">Abitudini</p>
+        <dl class="tr-stats wide">
+          <div><dt>Spesa media</dt><dd class="num">{{ habits.avgTicket | money }}</dd></div>
+          <div><dt>Spesa tipica (mediana)</dt><dd class="num">{{ habits.medianTicket | money }}</dd></div>
+          <div><dt>Giorni senza spese</dt><dd class="num">{{ habits.noSpendDays }} su {{ habits.days }}</dd></div>
+          <div><dt>Serie più lunga senza spese</dt><dd class="num">{{ habits.longestNoSpend }} giorn{{ habits.longestNoSpend === 1 ? 'o' : 'i' }}</dd></div>
+          <div *ngIf="habits.topDay"><dt>Giorno record</dt><dd><span class="num">{{ habits.topDay.amount | money }}</span><small>{{ dayLabel(habits.topDay.date) }}</small></dd></div>
+        </dl>
+      </div>
+
+      <!-- Proiezione dell'anno -->
+      <div class="an-card surface-card" *ngIf="yearProjection">
+        <p class="an-card-title">Proiezione dell’anno in corso</p>
+        <dl class="tr-stats wide">
+          <div><dt>Uscite finora</dt><dd class="num">{{ yearProjection.spent | money }}</dd></div>
+          <div><dt>A fine anno, a questo ritmo</dt><dd class="num amount-negative">{{ yearProjection.projected | money }}</dd></div>
+          <div><dt>Entrate finora</dt><dd class="num">{{ yearProjection.income | money }}</dd></div>
+          <div><dt>Entrate a fine anno</dt><dd class="num amount-positive">{{ yearProjection.projectedIncome | money }}</dd></div>
+          <div><dt>Risparmio previsto</dt><dd class="num" [class.amount-negative]="yearProjection.projectedIncome < yearProjection.projected">{{ yearProjection.projectedIncome - yearProjection.projected | money }}</dd></div>
+        </dl>
+      </div>
+    </div>
+  </ng-container>
+
+  <ng-template #empty>
+    <app-empty-state emoji="📈" title="Nessun movimento in questo intervallo" subtitle="Cambia periodo con le frecce o con i pulsanti in alto"></app-empty-state>
+  </ng-template>
+  <app-footer></app-footer>
+</ion-content>

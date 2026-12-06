@@ -1,0 +1,74 @@
+<div class="fc surface-card" *ngIf="f" data-testid="forecast">
+  <div class="fc-head">
+    <span class="fc-title"><ion-icon name="telescope-outline"></ion-icon> Stima di fine mese</span>
+    <span class="fc-chip">{{ confidenceLabel }}</span>
+  </div>
+
+  <div class="fc-net">
+    <span>Saldo previsto</span>
+    <strong class="num" [class.amount-positive]="f.expectedNet >= 0" [class.amount-negative]="f.expectedNet < 0" data-testid="forecast-net">
+      {{ f.expectedNet >= 0 ? '+' : '' }}{{ f.expectedNet | money }}
+    </strong>
+  </div>
+
+  <!-- Uscite: fatte e previste, con il segno di dove siamo nel mese -->
+  <div class="fc-line">
+    <div class="fc-line-top">
+      <span>Uscite</span>
+      <span class="num"><strong>{{ f.expenseSoFar | money }}</strong> su ~{{ f.expectedExpense | money }}</span>
+    </div>
+    <div class="fc-bar expense">
+      <span class="done" [style.width.%]="expensePct"></span>
+      <i class="today" [style.left.%]="monthPct" title="Oggi"></i>
+    </div>
+    <p class="fc-sub">tra {{ f.low | money }} e {{ f.high | money }}<ng-container *ngIf="f.upcomingExpense"> · {{ f.upcomingExpense | money }} di fisse in arrivo</ng-container></p>
+  </div>
+
+  <div class="fc-line">
+    <div class="fc-line-top">
+      <span>Entrate</span>
+      <span class="num"><strong>{{ f.incomeSoFar | money }}</strong><ng-container *ngIf="f.expectedIncome > f.incomeSoFar"> su ~{{ f.expectedIncome | money }}</ng-container></span>
+    </div>
+    <div class="fc-bar income"><span class="done" [style.width.%]="incomePct || (f.incomeSoFar ? 100 : 0)"></span></div>
+    <p class="fc-sub" *ngIf="f.typicalIncome && f.expectedIncome < f.typicalIncome * 0.7">Di solito entrano circa {{ f.typicalIncome | money }} al mese.</p>
+  </div>
+
+  <div class="fc-tips">
+    <p *ngIf="f.pace !== null" [class.bad]="f.pace > 10" [class.good]="f.pace < -10">
+      <ion-icon [name]="f.pace > 10 ? 'trending-up-outline' : f.pace < -10 ? 'trending-down-outline' : 'remove-outline'"></ion-icon>
+      <span *ngIf="f.pace > 10">Stai spendendo il <strong>{{ f.pace }}% in più</strong> del solito a questo punto del mese.</span>
+      <span *ngIf="f.pace < -10">Stai spendendo il <strong>{{ -f.pace }}% in meno</strong> del solito a questo punto del mese.</span>
+      <span *ngIf="f.pace >= -10 && f.pace <= 10">Spese in linea con i mesi scorsi.</span>
+    </p>
+    <p *ngIf="f.safeDaily !== null && f.daysLeft >= 0">
+      <ion-icon name="wallet-outline"></ion-icon>
+      <span *ngIf="f.safeDaily > 0">Per chiudere in pari puoi spendere ancora <strong class="num">{{ f.safeDaily | money }} al giorno</strong> ({{ f.daysLeft + 1 }} giorni compreso oggi).</span>
+      <span *ngIf="f.safeDaily <= 0">Con le spese fisse in arrivo il mese chiuderà in rosso: meglio limitare le spese non necessarie.</span>
+    </p>
+    <p *ngIf="f.exceptional > 0">
+      <ion-icon name="alert-circle-outline"></ion-icon>
+      <span>{{ f.exceptional | money }} di spese eccezionali: contano nel totale, non nel ritmo giornaliero.</span>
+    </p>
+  </div>
+
+  <div class="fc-upcoming" *ngIf="f.upcoming.length">
+    <p class="fc-upcoming-title">In arrivo questo mese</p>
+    <div class="fc-up" *ngFor="let u of f.upcoming.slice(0, 5); trackBy: trackUp">
+      <span class="fc-up-date">{{ day(u.date) }}</span>
+      <span class="fc-up-name">{{ emoji(u.category) }} {{ u.title }}<small *ngIf="u.source === 'pattern'"> · probabile</small></span>
+      <span class="num" [class.amount-positive]="u.type === 'income'">{{ u.type === 'income' ? '+' : '−' }}{{ u.amount | money }}</span>
+    </div>
+  </div>
+
+  <div class="fc-foot">
+    <button type="button" class="link-btn" (click)="showHow = !showHow">{{ showHow ? 'Nascondi' : 'Come è calcolata?' }}</button>
+    <a class="link-btn" routerLink="/tabs/recurring">Ricorrenti</a>
+  </div>
+  <div class="fc-how" *ngIf="showHow">
+    <p>Uscite previste = già fatte ({{ f.expenseSoFar | money }}: {{ f.fixedSoFar | money }} fisse, {{ f.variableSoFar | money }} variabili<ng-container *ngIf="f.exceptional">, {{ f.exceptional | money }} eccezionali</ng-container>)
+      + fisse in arrivo ({{ f.upcomingExpense | money }})
+      + variabili dei {{ f.daysLeft }} giorni che mancano a {{ f.dailyRate | money }} al giorno.</p>
+    <p>Il ritmo giornaliero unisce questo mese e la media dei 3 mesi precedenti<ng-container *ngIf="f.typicalDaily !== null"> ({{ f.typicalDaily | money }} al giorno)</ng-container>:
+      a inizio mese pesa di più lo storico, verso la fine il mese in corso.</p>
+  </div>
+</div>

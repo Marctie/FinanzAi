@@ -1,6 +1,6 @@
 # Manuale d'uso di FinanzAI
 
-> Versione dell'app: **1.4.0** · ultimo aggiornamento del manuale: 27 novembre 2026.
+> Versione dell'app: **1.5.0** · ultimo aggiornamento del manuale: 6 dicembre 2026.
 > Guida pratica per chi usa l'app (soprattutto su iPhone come web app). Le stesse risposte brevi sono anche
 > nell'app, in **Altro → Guida all'uso**. Per i dettagli tecnici vedi il [README](../README.md); per la cronologia
 > delle modifiche il [CHATLOG](./CHATLOG.md).
@@ -12,21 +12,24 @@
 3. [Registrare spese ed entrate](#3-registrare-spese-ed-entrate)
 4. [Spese in valuta estera (viaggi)](#4-spese-in-valuta-estera-viaggi)
 5. [Movimenti: cercare, filtrare, modificare](#5-movimenti-cercare-filtrare-modificare)
-6. [Categorie](#6-categorie)
-7. [Budget mensili](#7-budget-mensili)
-8. [Obiettivi di risparmio](#8-obiettivi-di-risparmio)
-9. [Analisi e suggerimenti](#9-analisi-e-suggerimenti)
-10. [Wallet condivisi](#10-wallet-condivisi)
-11. [Carte fedeltà](#11-carte-fedeltà)
-12. [Sicurezza: PIN, blocco, importi nascosti](#12-sicurezza-pin-blocco-importi-nascosti)
-13. [Account (facoltativo)](#13-account-facoltativo)
-14. [Backup e ripristino](#14-backup-e-ripristino)
-15. [Notifiche](#15-notifiche)
-16. [Aspetto (tema chiaro/scuro)](#16-aspetto-tema-chiaroscuro)
-17. [Importare da Money Manager ed esportare in CSV](#17-importare-da-money-manager-ed-esportare-in-csv)
-18. [Dove sono i miei dati e chi può vederli](#18-dove-sono-i-miei-dati-e-chi-può-vederli)
-19. [Problemi frequenti](#19-problemi-frequenti)
-20. [Domande sulle funzioni future](#20-domande-sulle-funzioni-future)
+6. [Movimenti ricorrenti](#6-movimenti-ricorrenti)
+7. [Categorie](#7-categorie)
+8. [Budget mensili](#8-budget-mensili)
+9. [Obiettivi di risparmio](#9-obiettivi-di-risparmio)
+10. [Analisi e suggerimenti](#10-analisi-e-suggerimenti)
+11. [Andamento per giorno, settimana, mese e anno](#11-andamento-per-giorno-settimana-mese-e-anno)
+12. [Wallet condivisi](#12-wallet-condivisi)
+13. [Carte fedeltà](#13-carte-fedeltà)
+14. [Sicurezza: PIN, blocco, importi nascosti](#14-sicurezza-pin-blocco-importi-nascosti)
+15. [Account (facoltativo)](#15-account-facoltativo)
+16. [Usare FinanzAI dal computer (passaggio tra dispositivi)](#16-usare-finanzai-dal-computer-passaggio-tra-dispositivi)
+17. [Backup e ripristino](#17-backup-e-ripristino)
+18. [Notifiche](#18-notifiche)
+19. [Aspetto (tema chiaro/scuro)](#19-aspetto-tema-chiaroscuro)
+20. [Importare da Money Manager ed esportare in CSV](#20-importare-da-money-manager-ed-esportare-in-csv)
+21. [Dove sono i miei dati e chi può vederli](#21-dove-sono-i-miei-dati-e-chi-può-vederli)
+22. [Problemi frequenti](#22-problemi-frequenti)
+23. [Domande sulle funzioni future](#23-domande-sulle-funzioni-future)
 
 ---
 
@@ -39,7 +42,7 @@
 > ⚠️ **Importante.** I dati della web app sono legati all'icona sulla schermata Home. Se apri il sito in Safari vedi
 > un'app "vuota", con dati separati. iOS cancella i dati se **elimini l'icona** o se cancelli i dati dei siti web
 > (Impostazioni → Safari → Cancella dati siti web e cronologia). Tieni sempre un **backup cifrato** aggiornato
-> (vedi [§14](#14-backup-e-ripristino)).
+> (vedi [§17](#17-backup-e-ripristino)).
 
 **Aggiornamenti.** Gli aggiornamenti arrivano da soli: dopo una nuova versione, chiudi l'app dal multitasking e
 riaprila (a volte servono due aperture).
@@ -52,24 +55,43 @@ La barra in basso ha cinque voci:
 
 | Voce | A cosa serve |
 |---|---|
-| **Home** | Riepilogo del mese (entrate, uscite con il confronto con il mese scorso, saldo), andamento, spese per categoria, suggerimenti. L'**occhio** in alto nasconde gli importi, l'icona del **grafico** apre l'Analisi. In fondo, "Personalizza la Home". |
+| **Home** | Saldo del mese con la previsione, entrate e uscite, collegamenti rapidi (Andamento, Analisi, Ricorrenti, Obiettivi), ricorrenti in arrivo o da confermare, **stima di fine mese**, andamento, spese per categoria, suggerimenti, movimenti recenti. In alto: l'**occhio** nasconde gli importi, il **grafico** apre l'Analisi, l'**omino** apre l'accesso all'account (verde se sei collegato). In fondo, "Personalizza la Home". |
 | **Movimenti** | L'elenco di tutte le spese ed entrate, con ricerca e filtri. |
 | **+** (al centro) | Aggiunge una spesa o un'entrata. |
 | **Budget** | I limiti di spesa mensili per categoria. |
 | **Condivisi** | Wallet condivisi con altre persone e carte fedeltà. |
-| **Altro** | Impostazioni: sicurezza, account, backup, notifiche, aspetto, categorie, obiettivi, analisi, guida. |
+| **Altro** | Impostazioni: sicurezza, account, passaggio tra dispositivi, backup, notifiche, aspetto, ricorrenti, analisi, andamento, categorie, obiettivi, guida. |
+
+**Sul computer o sull'iPad in orizzontale** la barra delle voci sta **a sinistra** (con il "+" in cima) e le pagine
+usano tutta la larghezza: in Home i grafici sono affiancati, in Andamento le analisi sono su più colonne. Sui telefoni
+piccoli (iPhone SE/mini) testi e margini si compattano; con il telefono in orizzontale l'app rispetta il notch.
 
 ## 3. Registrare spese ed entrate
 
 1. Tocca **+** nella barra in basso.
 2. Scegli **Uscita** o **Entrata**.
-3. Scrivi l'**importo** e il **titolo** (es. "Esselunga"). Mentre scrivi, l'app **suggerisce la categoria** in base
-   a parole chiave: puoi sempre cambiarla.
+3. Scrivi l'**importo** e il **titolo** (es. "Esselunga").
 4. Controlla **categoria** e **data** (di default è oggi).
 5. Se vuoi, aggiungi il **metodo di pagamento** (contanti, carta…) e delle **note**.
-6. Tocca **Salva**.
+6. Se è una spesa o un'entrata che torna ogni mese, attiva **"Ripeti ogni mese"**: diventa una ricorrenza
+   ([§6](#6-movimenti-ricorrenti)).
+7. Tocca **Salva**.
 
 Per **modificare** o **eliminare** un movimento aprilo dalla scheda Movimenti.
+
+### Categoria suggerita (da titolo e note)
+
+Mentre scrivi **titolo e note**, sotto il campo Categoria compaiono fino a **tre categorie suggerite**, con il motivo
+(es. "come le altre volte per «Tigotà»" oppure "parola «farmacia» nelle note"). Come ragiona l'app:
+
+- **impara dai tuoi movimenti**: se un negozio è sempre stato in una categoria, la propone di nuovo (vale più di tutto);
+- usa le **parole chiave** delle categorie (modificabili in Altro → Categorie) e il **nome** della categoria, come
+  **parole intere** (quindi "bar" non scatta su "barbiere") e anche al plurale ("farmacie", "ristoranti");
+- legge anche le **note**: titolo "Pagamento POS" + nota "medicine in farmacia" → **Salute**.
+
+Finché non scegli tu, la categoria segue il suggerimento migliore ("Scelta in automatico"); **appena la scegli a mano
+non viene più cambiata**, anche se poi modifichi titolo o note. In modifica di un movimento, se la categoria sembra
+sbagliata compare "Forse è più adatta" con le alternative.
 
 ## 4. Spese in valuta estera (viaggi)
 
@@ -113,7 +135,34 @@ Nella scheda **Movimenti** trovi tutti i movimenti raggruppati per data. Puoi:
 - **filtrare** per tipo (entrate/uscite), mese e categoria con i filtri in alto;
 - **aprire** un movimento per modificarlo o eliminarlo.
 
-## 6. Categorie
+## 6. Movimenti ricorrenti
+
+Per affitto, stipendio, abbonamenti, rate, bollette: li imposti **una volta** e l'app li registra da sola.
+Si aprono da **Home → Ricorrenti** o **Altro → Gestione → Movimenti ricorrenti**.
+
+**Creare una ricorrenza**: "+" in alto a destra, poi:
+- **Uscita / Entrata**, **importo**, **titolo**, **categoria** (suggerita dal titolo);
+- **Ripetizione**: mensile, settimanale o annuale, **ogni N** mesi/settimane/anni (es. ogni 2 mesi);
+- **Prima scadenza** (il giorno del mese viene da qui) e, per le mensili, **"Sempre l'ultimo giorno del mese"**;
+- **Come registrarla**: **Automatica** (il giorno della scadenza il movimento si registra da solo, anche se apri l'app
+  giorni dopo) oppure **Da confermare** (te la propongo in Home: confermi l'importo — utile per bollette che cambiano —
+  o la salti);
+- **Fine**: mai, a una certa data, o dopo N volte (es. 12 rate);
+- **Metodo di pagamento** e **note**.
+
+Sotto il modulo vedi la frase riassuntiva ("Ogni mese, il giorno 27") e le **prossime tre date**. Se la prima scadenza è
+nel passato puoi scegliere se registrare anche le scadenze passate (lascialo spento se le avevi già inserite a mano).
+
+**La pagina Ricorrenti** mostra: uscite ed entrate **fisse al mese** e quanto ti resta dopo le spese fisse; le scadenze
+**da confermare**; i **prossimi 30 giorni**; l'elenco delle ricorrenze (tocca per modificarle, ⏸ per metterle in pausa);
+in fondo **"Sembrano ricorrenti"**: movimenti che si ripetono ogni mese con un importo simile, da trasformare in
+ricorrenza con un tocco.
+
+I movimenti creati da una ricorrenza hanno l'icona 🔁 e si modificano o eliminano come gli altri. Ogni scadenza si
+registra **una sola volta** (anche riaprendo l'app più volte). Eliminando una ricorrenza i movimenti già registrati
+restano. Le ricorrenze sono nei backup.
+
+## 7. Categorie
 
 **Altro → Gestione → Categorie.** In alto scegli **Uscite** o **Entrate**; per ogni categoria vedi quanti movimenti
 contiene e il totale. L'ordine può essere standard, **più usate** o alfabetico.
@@ -133,18 +182,18 @@ Azioni:
 
 Per creare una categoria nuova tocca **"+"** in basso a destra.
 
-## 7. Budget mensili
+## 8. Budget mensili
 
 Nella scheda **Budget** tocca **"+"**: scegli una categoria di spesa, l'importo mensile e la soglia di avviso
 (es. 80%). La barra diventa **gialla** quando ti avvicini al limite e **rossa** quando lo superi. Con le notifiche
 attive ricevi anche un avviso.
 
-## 8. Obiettivi di risparmio
+## 9. Obiettivi di risparmio
 
 Da **Altro → Gestione → Obiettivi di risparmio** crei un obiettivo con nome, importo da raggiungere ed eventuale
 scadenza. Con **"+ Aggiungi"** sulla card registri un versamento e la percentuale avanza.
 
-## 9. Analisi e suggerimenti
+## 10. Analisi e suggerimenti
 
 Si apre dall'icona del **grafico** in alto nella Home (o da Altro → Gestione → Analisi e suggerimenti). Tutto è
 calcolato **sul telefono**: nessun dato viene inviato a servizi esterni.
@@ -172,10 +221,43 @@ precedenti. L'app ricorda la tua scelta.
 (riepilogo del mese, andamento, spese per categoria, suggerimenti, movimenti recenti) e se l'andamento deve coprire 6 o
 12 mesi. Toccando una fetta del grafico delle categorie si apre la scheda della categoria.
 
-## 10. Wallet condivisi
+## 11. Andamento per giorno, settimana, mese e anno
+
+Si apre da **Home → Andamento** (o da Analisi → "Andamento per giorno, settimana, mese e anno"). In alto scegli
+**Giorno** (ultimi 31 giorni), **Settimana** (12 settimane, da lunedì a domenica), **Mese** (12 mesi) o **Anno** (tutti
+gli anni con dati); con le frecce vai indietro nel tempo.
+
+- **Uscite** ed **Entrate** in due schede separate: totale, variazione rispetto al periodo prima, **media** e
+  **mediana** per giorno/settimana/mese, periodo **più caro** e **più leggero** (o migliore, per le entrate), periodi
+  **senza uscite**, numero di movimenti, **saldo** e **percentuale risparmiata**. I periodi precedenti al tuo primo
+  movimento non contano nelle medie.
+- **Grafico**: barre di entrate e uscite con il saldo; puoi vedere solo uscite o solo entrate (con la linea della media)
+  e il saldo **cumulato**. Tocca una barra per aprire quel periodo.
+- **Elenco dei periodi** (dal più recente): tocca una riga per vedere saldo, categorie (toccale per la scheda) e
+  movimenti di quel giorno/settimana/mese/anno.
+- **Altre analisi** sull'intervallo scelto: dove vanno le uscite e da dove arrivano le entrate; **spese fisse e
+  variabili**; **piccole e grandi spese** (quanto pesano quelle sotto i 10 €); **abitudini** (spesa media e tipica,
+  giorni senza spese, serie più lunga senza spese, giorno record); **proiezione dell'anno in corso** a questo ritmo.
+
+### Stima di fine mese
+
+In Home (e in Analisi, nel mese in corso) la scheda **"Stima di fine mese"** mostra:
+- il **saldo previsto** a fine mese;
+- **uscite** fatte e previste, con un **intervallo plausibile** e il segno di "oggi" sulla barra; **entrate** ricevute e
+  attese (dalle ricorrenze e dalle entrate ricorrenti del mese scorso non ancora arrivate);
+- se stai spendendo **più o meno del solito** a questo punto del mese;
+- **quanto puoi ancora spendere al giorno** per chiudere in pari;
+- le **spese eccezionali** (molto più grandi del solito), che contano nel totale ma non alzano il ritmo giornaliero;
+- le **scadenze in arrivo** questo mese.
+
+Come è calcolata (anche in "Come è calcolata?" nella scheda): uscite previste = già fatte + fisse in arrivo + spese
+variabili dei giorni che mancano, a un ritmo che unisce questo mese e la media dei 3 mesi precedenti (a inizio mese
+pesa di più lo storico, verso la fine il mese in corso). L'etichetta in alto dice quanto è affidabile.
+
+## 12. Wallet condivisi
 
 Servono per dividere le spese con altre persone (coinquilini, viaggi, coppia). Serve un **account**
-([§13](#13-account-facoltativo)).
+([§15](#15-account-facoltativo)).
 
 1. **Condivisi → Wallet** → crea un wallet e condividi il **codice invito**; gli altri lo inseriscono per entrare.
 2. Per ogni spesa indichi **chi ha pagato** e **come si divide**: in parti uguali, in percentuale o per importi.
@@ -185,12 +267,12 @@ Servono per dividere le spese con altre persone (coinquilini, viaggi, coppia). S
 > I wallet condivisi sono l'unica parte che sta sul server (in chiaro per i membri del wallet), perché gli altri devono
 > poterli vedere. I tuoi movimenti personali restano sul telefono.
 
-## 11. Carte fedeltà
+## 13. Carte fedeltà
 
 **Condivisi → Carte fedeltà**: aggiungi le carte (scrivendo il codice o **scansionandolo** con la fotocamera) e mostrale
 alla cassa con il codice a barre o il QR. Puoi tenerle per te o condividerle con i membri di un wallet.
 
-## 12. Sicurezza: PIN, blocco, importi nascosti
+## 14. Sicurezza: PIN, blocco, importi nascosti
 
 Tutti i dati sono **sempre cifrati** sul telefono (AES-256). Per proteggerli anche da chi ha in mano il telefono
 sbloccato, attiva il PIN.
@@ -214,19 +296,45 @@ minuti).
 schermata di blocco c'è "Hai dimenticato il PIN?", che **cancella i dati dal dispositivo**; poi puoi ripristinarli da un
 backup cifrato (file o cloud) con la sua password. Per questo conviene fare un backup ogni tanto.
 
-## 13. Account (facoltativo)
+## 15. Account (facoltativo)
 
-L'app funziona benissimo **senza account**. L'account serve solo per **wallet condivisi**, **carte condivise** e
-**backup sul cloud**.
+L'app funziona benissimo **senza account**. L'account serve per **wallet condivisi**, **carte condivise**,
+**backup sul cloud** e **passaggio dei movimenti tra computer e iPhone**.
 
-- **Altro → Account → Crea un account / Accedi**.
+- **Altro → Account → Crea un account / Accedi**, oppure l'icona dell'**omino** in alto a destra nella Home.
+  **Dal computer** (browser) la Home mostra anche l'invito "Hai un account FinanzAI? Accedi" finché non accedi
+  (o tocchi "Non ora"); nella presentazione iniziale c'è "Hai già un account? Accedi".
 - Alla registrazione ricevi un **codice di recupero**: **salvalo** (password manager, foto, foglio). Serve se dimentichi
   la password: "Password dimenticata?" nella schermata di accesso, con email e codice. Un nuovo codice si genera da
   Altro → Account.
 - Puoi cambiare il **nome visibile** (quello che vedono gli altri nei wallet), la password, uscire o eliminare l'account.
 - **Uscire dall'account non cancella** i tuoi dati personali dal telefono.
 
-## 14. Backup e ripristino
+## 16. Usare FinanzAI dal computer (passaggio tra dispositivi)
+
+**Perché dal computer non vedo i miei movimenti?** Perché i movimenti **stanno solo sul dispositivo** (cifrati), non
+sul cloud: accedere con lo stesso account dal computer non basta, e questo è voluto (nessuno sul server può leggerli).
+
+**Il passaggio tra dispositivi** (Altro → Passaggio tra dispositivi, serve l'account) risolve senza tenere i dati sul
+cloud:
+
+1. **Sull'iPhone** (dall'icona sulla Home): "Attiva su questo dispositivo" → **Principale** → scegli una **password di
+   passaggio** (diversa da quella dell'account; non viene mai inviata al server).
+2. **Sul computer**, con lo stesso account: "Attiva su questo dispositivo" → **Invia al principale** → la **stessa**
+   password (se è diversa l'app la rifiuta).
+3. Per avere i dati sul computer: sull'iPhone **"Manda i miei dati agli altri dispositivi"**, sul computer **"Ricevi i
+   dati dal principale"**. La copia viaggia cifrata e viene **cancellata dal cloud appena ricevuta** (o quando la elimini).
+4. Da quel momento ogni movimento **aggiunto, modificato o eliminato sul computer** parte da solo, cifrato, verso una
+   "casella" sul cloud. **Appena apri l'app sull'iPhone** le modifiche vengono applicate (avviso "Arrivati N movimenti
+   dall'altro dispositivo") e la casella viene **svuotata**: sul cloud non resta nulla. Puoi anche toccare "Controlla se
+   sono arrivati movimenti".
+
+Sul computer la Home mostra quanti movimenti sono "in viaggio verso il dispositivo principale"; in Altro lo stato dice
+"Tutto consegnato" quando l'iPhone li ha ricevuti. Le modifiche fatte **sull'iPhone** non vanno da sole al computer: se
+ti serve, rimanda la copia (punto 3). Se dimentichi la password di passaggio: "Reimposta la password di passaggio"
+(cancella casella e copia dal cloud; il backup resta) e riattivalo su tutti i dispositivi.
+
+## 17. Backup e ripristino
 
 **Backup su file (consigliato)**
 1. **Altro → Backup e dati → Esporta backup cifrato**.
@@ -245,9 +353,10 @@ c'è ancora un backup non cifrato" (delle versioni vecchie), sostituiscilo con u
 tutti i dati"). Si ripristina da Altro → Backup e dati → Backup automatico. Attenzione: sta sullo stesso telefono, quindi
 **non protegge** se perdi il telefono o cancelli l'icona.
 
-> 💡 Abitudine consigliata: un backup cifrato su file **una volta al mese** e **prima di ogni viaggio**.
+> 💡 Abitudine consigliata: un backup cifrato su file **una volta al mese** e **prima di ogni viaggio**. Se non fai un
+> backup su file o sul cloud da più di 14 giorni, la Home te lo ricorda (puoi rimandare di una settimana).
 
-## 15. Notifiche
+## 18. Notifiche
 
 **Altro → Notifiche.** Su iPhone le notifiche funzionano solo se l'app è stata aggiunta alla schermata Home (iOS 16.4
 o successivo) e aperta dall'icona. Puoi scegliere:
@@ -260,11 +369,11 @@ o successivo) e aperta dall'icona. Puoi scegliere:
 > Dato che i tuoi dati non lasciano più il telefono, su iPhone i promemoria di budget e ricorrenze vengono calcolati
 > quando apri l'app; gli avvisi dei wallet condivisi arrivano anche ad app chiusa.
 
-## 16. Aspetto (tema chiaro/scuro)
+## 19. Aspetto (tema chiaro/scuro)
 
 **Altro → Aspetto**: **Chiaro**, **Scuro** o **Automatico** (segue l'impostazione dell'iPhone).
 
-## 17. Importare da Money Manager ed esportare in CSV
+## 20. Importare da Money Manager ed esportare in CSV
 
 - **Importa da Money Manager**: Altro → Backup e dati → "Importa da Money Manager" e scegli il file `.mmbackup`. Vedi
   un'anteprima (numero di movimenti, periodo, totali) e puoi correggere l'abbinamento delle categorie. I movimenti
@@ -273,24 +382,51 @@ o successivo) e aperta dall'icona. Puoi scegliere:
 - **Esporta CSV**: per Excel o Numbers. ⚠️ Il CSV **non è cifrato**: chiunque lo apra legge i movimenti. L'app chiede
   conferma prima di crearlo.
 
-## 18. Dove sono i miei dati e chi può vederli
+## 21. Dove sono i miei dati e chi può vederli
 
 | Dato | Dove sta | Chi può leggerlo |
 |---|---|---|
 | Movimenti, budget, obiettivi, categorie, carte personali, cambi valutari | Solo sul telefono, cifrati (AES-256) | Solo tu (con il PIN, se attivo) |
 | Backup su file | Dove lo salvi tu | Solo chi conosce la password del backup |
+| Ricorrenze (regole) | Solo sul telefono, cifrate | Solo tu |
 | Backup sul cloud | Server (Supabase), cifrato | Solo chi conosce la password del backup |
+| Passaggio tra dispositivi | Server (Supabase), cifrato, **solo finché l'altro dispositivo non lo riceve** | Solo chi conosce la password di passaggio |
 | Wallet condivisi e carte condivise | Server (Supabase) | Tu e i membri del wallet |
 | Account | Server (email, nome visibile) | Tu |
 
 Nessuna pubblicità, nessun tracciamento dei contenuti. La privacy policy completa è su
 https://marctie.github.io/FinanzAI-Privacy/.
 
-## 19. Problemi frequenti
+### Posso stare tranquillo che non perderò i dati?
+
+Su iPhone i dati della web app stanno nella **memoria privata dell'app sulla schermata Home** (archivio del browser
+WebKit: localStorage per i dati cifrati e IndexedDB per la chiave), separata da Safari. Altro → Backup e dati →
+**"Dove sono i miei dati?"** ti dice anche se il sistema ha confermato di non cancellarli per fare spazio.
+
+- **Non si perdono** chiudendo l'app, riavviando o aggiornando l'iPhone, aggiornando FinanzAI. Le app aggiunte alla
+  schermata Home non sono soggette alla cancellazione automatica dei dati dei siti dopo 7 giorni di inutilizzo che
+  Safari applica ai siti normali.
+- **Si perdono** se elimini l'**icona** dalla schermata Home, se cancelli i dati dei siti (Impostazioni → Safari →
+  Cancella cronologia e dati), se resetti, perdi o cambi l'iPhone (i dati della web app **non** passano con il backup
+  iCloud dell'iPhone in modo affidabile), o se dimentichi il PIN.
+
+Per questo l'unica vera garanzia è una **copia fuori dal telefono**: backup cifrato su File/iCloud Drive (consigliato,
+una volta al mese) o backup cifrato sul cloud. Con il passaggio attivo, anche il computer può tenere una copia (ricevuta
+dall'iPhone).
+
+## 22. Problemi frequenti
 
 **L'app è vuota / ho perso i dati.** Controlla di averla aperta **dall'icona sulla schermata Home** e non da Safari.
 Se l'icona è stata eliminata, i dati di quell'installazione non ci sono più: reinstalla l'app ([§1](#1-installare-lapp-su-iphone))
-e ripristina l'ultimo backup cifrato ([§14](#14-backup-e-ripristino)).
+e ripristina l'ultimo backup cifrato ([§17](#17-backup-e-ripristino)).
+
+**Dal computer non trovo l'accesso.** Tocca l'icona dell'**omino** in alto a destra nella Home (oppure Altro →
+Account → Accedi). Dopo l'accesso, per vedere i movimenti dell'iPhone usa il passaggio tra dispositivi
+([§16](#16-usare-finanzai-dal-computer-passaggio-tra-dispositivi)).
+
+**Un movimento inserito dal computer non arriva sull'iPhone.** Apri FinanzAI sull'iPhone (dall'icona sulla Home) e, in
+Altro → Passaggio tra dispositivi, tocca "Controlla se sono arrivati movimenti". Sul computer lo stato deve essere
+"Tutto consegnato" o "N modifiche in attesa"; se dice "password non coincide", reimposta la password di passaggio.
 
 **Non vedo l'ultima versione.** Chiudi l'app dal multitasking e riaprila (anche due volte). La versione è indicata in
 alto nella pagina Altro, sotto il logo.
@@ -306,7 +442,7 @@ concesso (Impostazioni dell'iPhone → Notifiche → FinanzAI).
 **Il file di backup non si apre.** Controlla la password (distingue maiuscole e minuscole). Se l'app dice che il file
 è stato alterato, usa un'altra copia.
 
-## 20. Domande sulle funzioni future
+## 23. Domande sulle funzioni future
 
 **Posso avere un widget sulla schermata Home dell'iPhone?** No. iOS permette i widget solo alle **app native**
 (installate dall'App Store o da TestFlight), non alle web app aggiunte alla schermata Home. Servirebbe una versione iOS
@@ -314,4 +450,4 @@ nativa (Mac con Xcode e account sviluppatore Apple da 99 $/anno): idea valutata 
 (dettagli nel [CHATLOG](./CHATLOG.md)).
 
 **Idee già proposte, non ancora fatte**: sblocco con Face ID; riepilogo delle spese di un viaggio per valuta;
-aggiornamento dell'app Android alla 1.3.0.
+aggiornamento dell'app Android alla 1.5.0; passaggio automatico anche dall'iPhone verso il computer.

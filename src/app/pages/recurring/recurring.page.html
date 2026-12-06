@@ -1,0 +1,116 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/settings" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>Ricorrenti</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="open()" aria-label="Nuova ricorrenza" data-testid="rec-add">
+        <ion-icon name="add-circle-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content data-testid="recurring-page">
+  <!-- Totali fissi al mese -->
+  <div class="rec-summary surface-card">
+    <div>
+      <p class="an-kpi-label">Uscite fisse al mese</p>
+      <p class="rec-big num amount-negative" data-testid="rec-total-expense">{{ totals.expense | money }}</p>
+    </div>
+    <div>
+      <p class="an-kpi-label">Entrate fisse al mese</p>
+      <p class="rec-big num amount-positive">{{ totals.income | money }}</p>
+    </div>
+    <p class="rec-net" *ngIf="totals.income || totals.expense">
+      Dopo le spese fisse ti restano <strong class="num" [class.amount-negative]="net < 0">{{ net | money }}</strong> al mese
+    </p>
+  </div>
+
+  <!-- Da confermare -->
+  <div class="section" *ngIf="pending.length">
+    <p class="section-title">Da confermare</p>
+    <div class="rec-pending surface-card" *ngFor="let o of pending" data-testid="rec-pending">
+      <span class="an-cat-icon" [style.background]="color(o.rule.category) + '26'">{{ emoji(o.rule.category) }}</span>
+      <span class="rec-main">
+        <strong>{{ o.rule.title }}</strong>
+        <small>{{ dateLabel(o.date) }} · {{ o.rule.type === 'income' ? '+' : '−' }}{{ o.rule.amount | money }}</small>
+      </span>
+      <ion-button size="small" shape="round" (click)="confirm(o)" data-testid="rec-pending-confirm">Registra</ion-button>
+      <ion-button size="small" fill="clear" color="medium" (click)="skip(o)">Salta</ion-button>
+    </div>
+  </div>
+
+  <!-- Prossimi 30 giorni -->
+  <div class="section" *ngIf="next30.length">
+    <p class="section-title">Prossimi 30 giorni</p>
+    <div class="surface-card rec-timeline">
+      <div class="rec-tl-row" *ngFor="let o of next30">
+        <span class="rec-tl-date">{{ dateLabel(o.date) }}</span>
+        <span class="rec-tl-title">{{ emoji(o.rule.category) }} {{ o.rule.title }}<small *ngIf="!o.rule.autoAdd"> · da confermare</small></span>
+        <span class="num" [class.amount-positive]="o.rule.type === 'income'" [class.amount-negative]="o.rule.type === 'expense'">
+          {{ o.rule.type === 'income' ? '+' : '−' }}{{ o.rule.amount | money }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <ng-template #ruleList let-rows>
+    <button type="button" class="rec-rule surface-card" *ngFor="let r of rows" (click)="open(r.rule)" [class.paused]="!r.rule.active"
+      [attr.data-rule]="r.rule.title">
+      <span class="an-cat-icon" [style.background]="r.color + '26'">{{ r.emoji }}</span>
+      <span class="rec-main">
+        <strong>{{ r.rule.title }}</strong>
+        <small>{{ r.description }}</small>
+        <small class="rec-badges">
+          <span class="rec-badge" [class.auto]="r.rule.autoAdd">{{ r.rule.autoAdd ? 'Automatica' : 'Da confermare' }}</span>
+          <span class="rec-badge paused" *ngIf="!r.rule.active">In pausa</span>
+          <span *ngIf="r.next && r.rule.active">prossima: {{ dateLabel(r.next) }}</span>
+          <span *ngIf="!r.next && r.rule.active">terminata</span>
+        </small>
+      </span>
+      <span class="rec-right">
+        <span class="num" [class.amount-positive]="r.rule.type === 'income'">{{ r.rule.amount | money }}</span>
+        <ion-icon [name]="r.rule.active ? 'pause-circle-outline' : 'play-circle-outline'" (click)="toggle(r, $event)"
+          role="button" [attr.aria-label]="r.rule.active ? 'Metti in pausa' : 'Riattiva'"></ion-icon>
+      </span>
+    </button>
+  </ng-template>
+
+  <div class="section" *ngIf="expenses.length">
+    <p class="section-title">Uscite ricorrenti · {{ expenses.length }}</p>
+    <ng-container *ngTemplateOutlet="ruleList; context: { $implicit: expenses }"></ng-container>
+  </div>
+  <div class="section" *ngIf="incomes.length">
+    <p class="section-title">Entrate ricorrenti · {{ incomes.length }}</p>
+    <ng-container *ngTemplateOutlet="ruleList; context: { $implicit: incomes }"></ng-container>
+  </div>
+
+  <app-empty-state *ngIf="!expenses.length && !incomes.length" emoji="🔁" title="Nessuna ricorrenza"
+    subtitle="Affitto, stipendio, abbonamenti, rate: impostali una volta e si registrano da soli ogni mese"></app-empty-state>
+  <ion-button *ngIf="!expenses.length && !incomes.length" expand="block" shape="round" (click)="open()" class="rec-cta">
+    <ion-icon name="add" slot="start"></ion-icon>Nuova ricorrenza
+  </ion-button>
+
+  <!-- Riconosciute dai movimenti -->
+  <div class="section" *ngIf="candidates.length">
+    <p class="section-title">Sembrano ricorrenti</p>
+    <p class="hint">Movimenti che si ripetono ogni mese con un importo simile. Tocca per trasformarli in ricorrenza.</p>
+    <button type="button" class="rec-rule surface-card candidate" *ngFor="let c of candidates" (click)="fromCandidate(c)">
+      <span class="an-cat-icon" [style.background]="color(c.category) + '26'">{{ emoji(c.category) }}</span>
+      <span class="rec-main">
+        <strong>{{ c.title }}</strong>
+        <small>Intorno al giorno {{ c.day }} · {{ c.months }} mesi</small>
+      </span>
+      <span class="rec-right">
+        <span class="num" [class.amount-positive]="c.type === 'income'">{{ c.amount | money }}</span>
+        <ion-icon name="add-circle-outline" color="primary"></ion-icon>
+      </span>
+    </button>
+  </div>
+
+  <p class="hint center">Le ricorrenze automatiche si registrano quando apri l’app, anche quelle scadute mentre era chiusa.
+    I movimenti creati hanno l’icona 🔁 e si modificano come gli altri.</p>
+  <app-footer></app-footer>
+</ion-content>

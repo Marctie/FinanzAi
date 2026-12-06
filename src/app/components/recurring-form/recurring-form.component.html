@@ -1,0 +1,144 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="close()" fill="clear" aria-label="Chiudi">
+        <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>{{ isEdit ? 'Modifica ricorrenza' : 'Nuova ricorrenza' }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="save()" fill="solid" shape="round" color="primary" data-testid="rec-save">Salva</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding rec-form">
+  <div class="type-toggle compact">
+    <button type="button" class="type-btn" [class.active]="type === 'expense'" (click)="setType('expense')">
+      <ion-icon name="arrow-up-circle-outline"></ion-icon>Uscita
+    </button>
+    <button type="button" class="type-btn income" [class.active]="type === 'income'" (click)="setType('income')" data-testid="rec-income">
+      <ion-icon name="arrow-down-circle-outline"></ion-icon>Entrata
+    </button>
+  </div>
+
+  <div class="rec-amount">
+    <input class="num" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00" [(ngModel)]="amount"
+      name="amount" data-testid="rec-amount" aria-label="Importo" />
+    <span>€</span>
+  </div>
+
+  <ion-item class="form-item" lines="none">
+    <ion-icon name="create-outline" slot="start" color="medium"></ion-icon>
+    <ion-input [(ngModel)]="title" (ionInput)="suggest()" name="title" placeholder="Titolo (es. Affitto, Stipendio, Netflix)"
+      maxlength="80" data-testid="rec-title"></ion-input>
+  </ion-item>
+
+  <ion-item class="form-item" lines="none">
+    <ion-icon name="pricetag-outline" slot="start" color="medium"></ion-icon>
+    <ion-select [(ngModel)]="category" (ionChange)="categoryTouched = true" name="category" interface="action-sheet" placeholder="Categoria">
+      <ion-select-option *ngFor="let c of categories" [value]="c.id">{{ c.emoji }} {{ c.name }}</ion-select-option>
+    </ion-select>
+  </ion-item>
+
+  <p class="group-label">Ripetizione</p>
+  <div class="seg3">
+    <button type="button" [class.active]="frequency === 'monthly'" (click)="frequency = 'monthly'">Mensile</button>
+    <button type="button" [class.active]="frequency === 'weekly'" (click)="frequency = 'weekly'" data-testid="rec-weekly">Settimanale</button>
+    <button type="button" [class.active]="frequency === 'yearly'" (click)="frequency = 'yearly'">Annuale</button>
+  </div>
+
+  <div class="rec-every">
+    <span>Ogni</span>
+    <button type="button" class="step" (click)="interval = interval > 1 ? interval - 1 : 1" aria-label="Meno">−</button>
+    <strong class="num">{{ interval }}</strong>
+    <button type="button" class="step" (click)="interval = interval < 24 ? interval + 1 : 24" aria-label="Più">+</button>
+    <span>{{ frequency === 'monthly' ? (interval === 1 ? 'mese' : 'mesi') : frequency === 'weekly' ? (interval === 1 ? 'settimana' : 'settimane') : (interval === 1 ? 'anno' : 'anni') }}</span>
+  </div>
+
+  <ion-item class="form-item" lines="none">
+    <ion-icon name="calendar-outline" slot="start" color="medium"></ion-icon>
+    <ion-label>{{ isEdit ? 'Prima scadenza' : 'Prima scadenza' }}</ion-label>
+    <ion-datetime-button datetime="rec-start" slot="end"></ion-datetime-button>
+    <ion-modal [keepContentsMounted]="true">
+      <ng-template>
+        <ion-datetime id="rec-start" presentation="date" locale="it-IT" [(ngModel)]="startDate" name="startDate"
+          [showDefaultButtons]="true" doneText="OK" cancelText="Annulla" [firstDayOfWeek]="1"></ion-datetime>
+      </ng-template>
+    </ion-modal>
+  </ion-item>
+
+  <ion-item class="form-item" lines="none" *ngIf="frequency === 'monthly'">
+    <ion-icon name="calendar-number-outline" slot="start" color="medium"></ion-icon>
+    <ion-toggle [(ngModel)]="lastDay" name="lastDay">Sempre l’ultimo giorno del mese</ion-toggle>
+  </ion-item>
+
+  <p class="rec-desc" data-testid="rec-desc">
+    <ion-icon name="repeat-outline"></ion-icon>
+    <span><strong>{{ description }}</strong><br>
+      <ng-container *ngIf="preview.length">Prossime: {{ preview.join(' · ') }}</ng-container>
+      <ng-container *ngIf="!preview.length">Nessuna scadenza futura</ng-container></span>
+  </p>
+
+  <ion-item class="form-item" lines="none" *ngIf="pastCount > 0">
+    <ion-icon name="time-outline" slot="start" color="medium"></ion-icon>
+    <ion-toggle [(ngModel)]="registerPast" name="registerPast">
+      <ion-label>Registra anche le {{ pastCount }} scadenze passate<p>Lascia spento se le hai già inserite a mano</p></ion-label>
+    </ion-toggle>
+  </ion-item>
+
+  <p class="group-label">Come registrarla</p>
+  <div class="seg2">
+    <button type="button" [class.active]="autoAdd" (click)="autoAdd = true">
+      <ion-icon name="flash-outline"></ion-icon><span><strong>Automatica</strong><small>Si registra da sola il giorno della scadenza</small></span>
+    </button>
+    <button type="button" [class.active]="!autoAdd" (click)="autoAdd = false" data-testid="rec-confirm-mode">
+      <ion-icon name="hand-left-outline"></ion-icon><span><strong>Da confermare</strong><small>Te la propongo in Home: confermi l’importo o la salti</small></span>
+    </button>
+  </div>
+
+  <p class="group-label">Fine</p>
+  <div class="seg3">
+    <button type="button" [class.active]="endMode === 'never'" (click)="endMode = 'never'">Mai</button>
+    <button type="button" [class.active]="endMode === 'date'" (click)="endMode = 'date'">Il giorno…</button>
+    <button type="button" [class.active]="endMode === 'count'" (click)="endMode = 'count'">Dopo N volte</button>
+  </div>
+  <ion-item class="form-item" lines="none" *ngIf="endMode === 'date'">
+    <ion-icon name="flag-outline" slot="start" color="medium"></ion-icon>
+    <ion-label>Ultima scadenza</ion-label>
+    <ion-datetime-button datetime="rec-end" slot="end"></ion-datetime-button>
+    <ion-modal [keepContentsMounted]="true">
+      <ng-template>
+        <ion-datetime id="rec-end" presentation="date" locale="it-IT" [(ngModel)]="endDate" name="endDate" [min]="startDate"
+          [showDefaultButtons]="true" doneText="OK" cancelText="Annulla" [firstDayOfWeek]="1"></ion-datetime>
+      </ng-template>
+    </ion-modal>
+  </ion-item>
+  <ion-item class="form-item" lines="none" *ngIf="endMode === 'count'">
+    <ion-icon name="list-outline" slot="start" color="medium"></ion-icon>
+    <ion-input type="number" inputmode="numeric" min="1" [(ngModel)]="maxOccurrences" name="max" label="Numero di volte" labelPlacement="start"></ion-input>
+  </ion-item>
+
+  <p class="group-label">Dettagli</p>
+  <ion-item class="form-item" lines="none">
+    <ion-icon name="wallet-outline" slot="start" color="medium"></ion-icon>
+    <ion-select [(ngModel)]="paymentMethod" name="pm" interface="action-sheet" placeholder="Metodo di pagamento (facoltativo)">
+      <ion-select-option value="">Non indicato</ion-select-option>
+      <ion-select-option *ngFor="let pm of paymentMethods" [value]="pm.id">{{ pm.label }}</ion-select-option>
+    </ion-select>
+  </ion-item>
+  <ion-item class="form-item" lines="none">
+    <ion-icon name="chatbubble-outline" slot="start" color="medium"></ion-icon>
+    <ion-textarea [(ngModel)]="notes" (ionInput)="suggest()" name="notes" placeholder="Note (facoltative)" rows="2" [autoGrow]="true"></ion-textarea>
+  </ion-item>
+  <ion-item class="form-item" lines="none" *ngIf="isEdit">
+    <ion-icon name="pause-circle-outline" slot="start" color="medium"></ion-icon>
+    <ion-toggle [(ngModel)]="active" name="active">Attiva</ion-toggle>
+  </ion-item>
+
+  <p class="form-error" *ngIf="error" role="alert">{{ error }}</p>
+
+  <ion-button *ngIf="isEdit" expand="block" fill="clear" color="danger" class="danger-btn" (click)="remove()">
+    <ion-icon name="trash-outline" slot="start"></ion-icon>Elimina ricorrenza
+  </ion-button>
+</ion-content>

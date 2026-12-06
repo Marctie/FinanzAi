@@ -1,5 +1,6 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { ToastController, AlertController, ModalController, ActionSheetController } from '@ionic/angular';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { ToastController, AlertController, ModalController, ActionSheetController, IonContent, LoadingController } from '@ionic/angular';
 import { Subscription } from 'rxjs';
 import { User } from '@supabase/supabase-js';
 import { environment } from '../../../environments/environment';
@@ -20,6 +21,8 @@ import { SecurityService, SecurityState } from '../../services/security.service'
 import { ThemeMode } from '../../models/user-preferences.model';
 import { SecretKind } from '../../core/secure-store';
 import { formatMoney } from '../../core/currency';
+import { RecurringService } from '../../services/recurring.service';
+import { RelayRole, RelayService, RelayStatus } from '../../services/relay.service';
 
 const BACKUP_PASSWORD_MIN = 8;
 
@@ -30,6 +33,7 @@ const BACKUP_PASSWORD_MIN = 8;
   standalone: false,
 })
 export class SettingsPage implements OnInit, OnDestroy {
+  @ViewChild(IonContent) content?: IonContent;
   currentTheme: ThemeMode = 'system';
   version = environment.appVersion;
   isImporting = false;
@@ -47,6 +51,13 @@ export class SettingsPage implements OnInit, OnDestroy {
     { value: 0, label: 'Subito' }, { value: 1, label: 'Dopo 1 minuto' },
     { value: 5, label: 'Dopo 5 minuti' }, { value: 15, label: 'Dopo 15 minuti' },
   ];
+  relayStatus: RelayStatus = 'off';
+  relayOutbox = 0;
+  relayWaiting = 0;
+  relaySnapshot: { at: string; transactions: number; mine: boolean } | null = null;
+  relayLast: { at: string; count: number } | null = null;
+  relayBusy = false;
+  persisted: boolean | null = null;
   private subs: Subscription[] = [];
 
   constructor(
@@ -64,6 +75,10 @@ export class SettingsPage implements OnInit, OnDestroy {
     private categories:   CategoryService,
     private mmImport:     MmImportService,
     public  securitySvc:  SecurityService,
+    public  relay:        RelayService,
+    private recurring:    RecurringService,
+    private route:        ActivatedRoute,
+    private loadingCtrl:  LoadingController,
   ) {}
 
   ngOnInit(): void {
@@ -83,7 +98,174 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.notifications.permission$.subscribe(p => this.permission = p),
       this.storage.preferences.subscribe(p => this.prefs = p),
       this.securitySvc.state$.subscribe(s => this.security = s),
+      this.relay.status$.subscribe(s => this.relayStatus = s),
+      this.relay.outboxCount$.subscribe(n => this.relayOutbox = n),
+      this.relay.waitingCount$.subscribe(n => this.relayWaiting = n),
+      this.relay.snapshot$.subscribe(s => this.relaySnapshot = s),
+      this.relay.lastArrival$.subscribe(l => this.relayLast = l),
     );
+    navigator.storage?.persisted?.().then(p => this.persisted = p).catch(() => undefined);
+  }
+
+  /** Arrivando da un collegamento (es. "Accedi" o "Fai backup" in Home) si scorre alla sezione giusta. */
+  ionViewDidEnter(): void {
+    const frag = this.route.snapshot.fragment;
+    if (!frag) return;
+    setTimeout(() => {
+      const el = document.getElementById('settings-' + frag);
+      if (el && this.content) this.content.scrollToPoint(0, Math.max(0, el.offsetTop - 12), 350);
+    }, 120);
+  }
+
+  // ─── Passaggio tra dispositivi ────────────────────────────────────────────
+  get relayStatusLabel(): string {
+    const role = this.relay.role;
+    switch (this.relayStatus) {
+      case 'working': return 'Aggiornamento in corso…';
+      case 'offline': return 'Offline: riprovo appena torna la rete';
+      case 'error': return 'Errore temporaneo: riprovo a breve';
+      case 'wrong-key': return 'La password di passaggio non coincide con quella degli altri dispositivi';
+      default:
+        if (role === 'send') {
+          const n = this.relayOutbox + this.relayWaiting;
+          return n ? `${n} modific${n === 1 ? 'a' : 'he'} in attesa di arrivare al principale` : 'Tutto consegnato al dispositivo principale';
+        }
+        return this.relayLast
+          ? `Ultimo arrivo: ${new Date(this.relayLast.at).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} (${this.relayLast.count})`
+          : 'In attesa di movimenti dagli altri dispositivi';
+    }
+  }
+
+  async enableRelay(): Promise<void> {
+    const role = await this.pickRelayRole();
+    if (!role) return;
+    let exists = false;
+    try { exists = await this.relay.hasRemoteKey(); } catch (e) { this.showToast((e as Error).message, 'danger'); return; }
+    const pw = await this.askPassword(
+      exists ? 'Password di passaggio' : 'Scegli la password di passaggio',
+      exists ? 'Inserisci la stessa password scelta sull\u2019altro dispositivo.'
+        : 'Cifra i movimenti che passano dal cloud. Dovrai inserirla uguale sugli altri dispositivi. Non viene mai inviata al server.',
+      !exists);
+    if (!pw) return;
+    const loading = await this.loadingCtrl.create({ message: 'Preparo la chiave cifrata…' });
+    await loading.present();
+    try {
+      await this.relay.enable(pw, role);
+      this.showToast(role === 'main' ? 'Questo è il dispositivo principale' : 'Da qui i movimenti arriveranno al principale', 'success');
+    } catch (e) {
+      const msg = (e as Error).message;
+      this.showToast(msg === 'PASSWORD_DIVERSA' ? 'Password diversa da quella scelta sull\u2019altro dispositivo' : msg, 'danger');
+    } finally { loading.dismiss(); }
+  }
+
+  async changeRelayRole(): Promise<void> {
+    const role = await this.pickRelayRole();
+    if (role) this.relay.setRole(role);
+  }
+
+  async relaySyncNow(): Promise<void> {
+    this.relayBusy = true;
+    try { await this.relay.sync(); } finally { this.relayBusy = false; }
+    if (this.relayStatus === 'idle') this.showToast('Aggiornato', 'success');
+  }
+
+  async sendSnapshot(): Promise<void> {
+    const a = await this.alertCtrl.create({
+      header: 'Mandare i dati agli altri dispositivi?',
+      message: 'Una copia cifrata di movimenti, budget, obiettivi, categorie e ricorrenze va sul cloud. Viene cancellata appena '
+        + 'l\u2019altro dispositivo la riceve (o quando la elimini tu da qui).',
+      buttons: [{ text: 'Annulla', role: 'cancel' }, { text: 'Manda', role: 'confirm' }],
+    });
+    await a.present();
+    if ((await a.onDidDismiss()).role !== 'confirm') return;
+    this.relayBusy = true;
+    try { await this.relay.sendSnapshot(); this.showToast('Copia pronta: aprila sull\u2019altro dispositivo', 'success'); }
+    catch (e) { this.showToast((e as Error).message, 'danger'); }
+    finally { this.relayBusy = false; }
+  }
+
+  async receiveSnapshot(): Promise<void> {
+    const a = await this.alertCtrl.create({
+      header: 'Ricevere i dati?',
+      message: `I dati di questo dispositivo verranno sostituiti con quelli del principale (${this.relaySnapshot?.transactions ?? 0} movimenti). `
+        + 'Prima viene salvato un backup automatico. Poi la copia viene cancellata dal cloud.',
+      buttons: [{ text: 'Annulla', role: 'cancel' }, { text: 'Ricevi', role: 'confirm' }],
+    });
+    await a.present();
+    if ((await a.onDidDismiss()).role !== 'confirm') return;
+    this.relayBusy = true;
+    try {
+      const n = await this.relay.receiveSnapshot();
+      this.showToast(`Ricevuti ${n} movimenti · copia cancellata dal cloud`, 'success');
+    } catch (e) {
+      const msg = (e as Error).message;
+      this.showToast(msg === 'PASSWORD_DIVERSA' ? 'La copia è cifrata con un\u2019altra password' : msg, 'danger');
+    } finally { this.relayBusy = false; }
+  }
+
+  async deleteSnapshot(): Promise<void> {
+    try { await this.relay.deleteSnapshot(); this.showToast('Copia eliminata dal cloud', 'medium'); }
+    catch (e) { this.showToast((e as Error).message, 'danger'); }
+  }
+
+  async disableRelay(): Promise<void> {
+    const pending = this.relayOutbox;
+    const a = await this.alertCtrl.create({
+      header: 'Disattivare il passaggio qui?',
+      message: pending ? `${pending} modifiche non sono ancora partite e resteranno solo su questo dispositivo.` : 'Potrai riattivarlo con la stessa password.',
+      buttons: [{ text: 'Annulla', role: 'cancel' }, { text: 'Disattiva', role: 'destructive' }],
+    });
+    await a.present();
+    if ((await a.onDidDismiss()).role === 'destructive') this.relay.disable();
+  }
+
+  async resetRelay(): Promise<void> {
+    const a = await this.alertCtrl.create({
+      header: 'Reimpostare la password di passaggio?',
+      message: 'Dal cloud vengono cancellati la casella e la copia in attesa (il backup resta). Poi dovrai riattivare il passaggio '
+        + 'su tutti i dispositivi con la nuova password.',
+      buttons: [{ text: 'Annulla', role: 'cancel' }, { text: 'Reimposta', role: 'destructive' }],
+    });
+    await a.present();
+    if ((await a.onDidDismiss()).role !== 'destructive') return;
+    try { await this.relay.resetRemote(); this.showToast('Passaggio reimpostato: riattivalo con la nuova password', 'medium'); }
+    catch (e) { this.showToast((e as Error).message, 'danger'); }
+  }
+
+  private async pickRelayRole(): Promise<RelayRole | null> {
+    const suggested = this.relay.suggestedRole;
+    const s = await this.sheetCtrl.create({
+      header: 'Che ruolo ha questo dispositivo?',
+      subHeader: 'Il principale tiene i dati; gli altri gli mandano i movimenti che inserisci.',
+      buttons: [
+        { text: 'Principale (dove tengo i dati, es. iPhone)' + (suggested === 'main' ? ' · consigliato' : ''), data: 'main', icon: 'phone-portrait-outline' },
+        { text: 'Invia al principale (es. computer)' + (suggested === 'send' ? ' · consigliato' : ''), data: 'send', icon: 'laptop-outline' },
+        { text: 'Annulla', role: 'cancel' },
+      ],
+    });
+    await s.present();
+    const { data, role } = await s.onDidDismiss();
+    return role === 'cancel' ? null : (data as RelayRole | undefined) ?? null;
+  }
+
+  /** Dove stanno i dati e quanto sono al sicuro (spiegazione per l'utente). */
+  async storageInfo(): Promise<void> {
+    const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
+    const where = this.notifications.isNative
+      ? 'nella memoria privata dell\u2019app sul telefono'
+      : standalone ? 'nella memoria privata dell\u2019app sulla schermata Home (separata da Safari)'
+        : 'nella memoria di questo browser, per il sito di FinanzAI';
+    const persist = this.persisted === true ? 'Il sistema ha confermato che non li cancellerà per fare spazio.'
+      : this.persisted === false ? 'Il sistema non garantisce di conservarli se la memoria del dispositivo si riempie.' : '';
+    const a = await this.alertCtrl.create({
+      header: 'Dove sono i tuoi dati',
+      message: `I movimenti sono salvati ${where}, cifrati (AES-256). Non vanno su nessun server, salvo il backup cifrato e il passaggio tra dispositivi. ${persist} `
+        + 'Si perdono se elimini l\u2019app (o l\u2019icona dalla schermata Home), se cancelli i dati dei siti in Safari, o se perdi o cambi il telefono. '
+        + 'Per questo conviene un backup cifrato regolare su File (iCloud Drive) o sul cloud.',
+      buttons: [{ text: 'Chiudi', role: 'cancel' }, { text: 'Fai backup ora', role: 'confirm' }],
+    });
+    await a.present();
+    if ((await a.onDidDismiss()).role === 'confirm') this.exportBackup();
   }
 
   ngOnDestroy(): void { this.subs.forEach(s => s.unsubscribe()); }
@@ -515,6 +697,7 @@ export class SettingsPage implements OnInit, OnDestroy {
     await this.backup.autoBackup();
     this.storage.clearPersonal();
     this.categories.restoreCustom([]);
+    this.recurring.restore([]);
     this.showToast('Dati cancellati da questo dispositivo', 'success');
   }
 

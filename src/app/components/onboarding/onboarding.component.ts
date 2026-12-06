@@ -51,6 +51,12 @@ export class OnboardingComponent {
     this.modalCtrl.dismiss();
   }
 
+  /** Chiude la presentazione e apre l'accesso (es. dal computer, con l'account già creato sull'iPhone). */
+  login(): void {
+    localStorage.setItem(ONBOARDING_KEY, '1');
+    this.modalCtrl.dismiss({ login: true });
+  }
+
   static shouldShow(): boolean {
     return !localStorage.getItem(ONBOARDING_KEY);
   }

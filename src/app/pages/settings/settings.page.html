@@ -70,11 +70,11 @@
   </div>
 
   <!-- Account -->
-  <div class="settings-group animate-in">
+  <div class="settings-group animate-in" id="settings-account">
     <p class="section-title">Account</p>
     <div class="surface-card login-card" *ngIf="!user">
-      <p>Serve solo per <strong>condividere wallet e carte fedeltà</strong> e per salvare un <strong>backup cifrato sul cloud</strong>.
-        I tuoi movimenti restano sempre su questo dispositivo.</p>
+      <p>Serve per <strong>condividere wallet e carte fedeltà</strong>, salvare un <strong>backup cifrato sul cloud</strong> e
+        <strong>passare i movimenti tra computer e iPhone</strong>. I tuoi movimenti restano sempre su questo dispositivo.</p>
       <ion-button expand="block" shape="round" (click)="openAuth('signup')" data-testid="settings-signup">Crea un account</ion-button>
       <ion-button expand="block" shape="round" fill="clear" (click)="openAuth('login')" data-testid="settings-login">Accedi</ion-button>
     </div>
@@ -136,6 +136,66 @@
         <ion-label color="danger">Elimina il backup dal cloud</ion-label>
       </ion-item>
     </ion-list>
+  </div>
+
+  <!-- Passaggio tra dispositivi (solo con account) -->
+  <div class="settings-group animate-in" *ngIf="user" id="settings-relay">
+    <p class="section-title">Passaggio tra dispositivi</p>
+    <div class="surface-card relay-intro" *ngIf="relayStatus === 'off'">
+      <div class="relay-diagram" aria-hidden="true">
+        <span><ion-icon name="laptop-outline"></ion-icon>Web</span>
+        <ion-icon name="arrow-forward-outline" class="relay-arrow"></ion-icon>
+        <span class="relay-cloud"><ion-icon name="cloud-outline"></ion-icon>cifrato,<br>poi cancellato</span>
+        <ion-icon name="arrow-forward-outline" class="relay-arrow"></ion-icon>
+        <span><ion-icon name="phone-portrait-outline"></ion-icon>iPhone</span>
+      </div>
+      <p>I movimenti che inserisci dal computer arrivano all'iPhone passando dal cloud <strong>cifrati</strong>; appena l'iPhone li
+        riceve vengono <strong>cancellati dal cloud</strong>. Puoi anche mandare una copia dei dati dall'iPhone al computer.</p>
+      <ion-button expand="block" shape="round" (click)="enableRelay()" data-testid="relay-enable">
+        <ion-icon name="swap-horizontal-outline" slot="start"></ion-icon>Attiva su questo dispositivo
+      </ion-button>
+    </div>
+    <ion-list class="surface-card" lines="inset" *ngIf="relayStatus !== 'off'">
+      <ion-item>
+        <ion-icon [name]="relay.role === 'main' ? 'phone-portrait-outline' : 'laptop-outline'" slot="start" color="primary"></ion-icon>
+        <ion-label>
+          <h3 data-testid="relay-role">{{ relay.role === 'main' ? 'Dispositivo principale' : 'Invia al dispositivo principale' }}</h3>
+          <p data-testid="relay-status" [class.danger-text]="relayStatus === 'wrong-key' || relayStatus === 'error'">{{ relayStatusLabel }}</p>
+        </ion-label>
+        <ion-spinner *ngIf="relayStatus === 'working' || relayBusy" slot="end" name="crescent"></ion-spinner>
+      </ion-item>
+      <ion-item button detail="false" (click)="relaySyncNow()" [disabled]="relayBusy" data-testid="relay-sync">
+        <ion-icon name="refresh-outline" slot="start" color="primary"></ion-icon>
+        <ion-label>{{ relay.role === 'main' ? 'Controlla se sono arrivati movimenti' : 'Invia adesso' }}</ion-label>
+      </ion-item>
+      <ion-item button detail="true" *ngIf="relay.role === 'main'" (click)="sendSnapshot()" [disabled]="relayBusy" data-testid="relay-send-copy">
+        <ion-icon name="cloud-upload-outline" slot="start" color="primary"></ion-icon>
+        <ion-label><h3>Manda i miei dati agli altri dispositivi</h3>
+          <p>{{ relaySnapshot ? 'Copia in attesa dal ' + (relaySnapshot.at | date:'d/M HH:mm') + ' · tocca per aggiornarla' : 'Copia cifrata, cancellata appena viene ricevuta' }}</p></ion-label>
+      </ion-item>
+      <ion-item button detail="true" *ngIf="relay.role === 'send' && relaySnapshot && !relaySnapshot.mine" (click)="receiveSnapshot()" [disabled]="relayBusy" data-testid="relay-receive">
+        <ion-icon name="cloud-download-outline" slot="start" color="success"></ion-icon>
+        <ion-label><h3>Ricevi i dati dal principale</h3><p>{{ relaySnapshot.transactions }} movimenti · {{ relaySnapshot.at | date:'d/M HH:mm' }}</p></ion-label>
+      </ion-item>
+      <ion-item button detail="false" *ngIf="relaySnapshot" (click)="deleteSnapshot()">
+        <ion-icon name="trash-outline" slot="start" color="medium"></ion-icon>
+        <ion-label color="medium">Elimina la copia dal cloud</ion-label>
+      </ion-item>
+      <ion-item button detail="true" (click)="changeRelayRole()">
+        <ion-icon name="git-compare-outline" slot="start" color="primary"></ion-icon>
+        <ion-label>Cambia ruolo di questo dispositivo</ion-label>
+      </ion-item>
+      <ion-item button detail="false" (click)="disableRelay()">
+        <ion-icon name="close-circle-outline" slot="start" color="medium"></ion-icon>
+        <ion-label color="medium">Disattiva qui</ion-label>
+      </ion-item>
+      <ion-item button detail="false" (click)="resetRelay()" lines="none">
+        <ion-icon name="key-outline" slot="start" color="danger"></ion-icon>
+        <ion-label color="danger">Reimposta la password di passaggio</ion-label>
+      </ion-item>
+    </ion-list>
+    <p class="hint" *ngIf="relayStatus !== 'off' && relay.role === 'send'">Da qui ogni movimento aggiunto, modificato o eliminato parte da solo verso il
+      principale. Si applica quando apri l'app sul principale.</p>
   </div>
 
   <!-- Notifiche -->
@@ -239,9 +299,17 @@
         <ion-icon name="flag-outline" slot="start" color="primary"></ion-icon>
         <ion-label><h3>Obiettivi di risparmio</h3><p>Traguardi, scadenze e avanzamento</p></ion-label>
       </ion-item>
+      <ion-item button detail="true" routerLink="/tabs/recurring" data-testid="settings-recurring">
+        <ion-icon name="repeat-outline" slot="start" color="primary"></ion-icon>
+        <ion-label><h3>Movimenti ricorrenti</h3><p>Affitto, stipendio, abbonamenti: si registrano da soli</p></ion-label>
+      </ion-item>
       <ion-item button detail="true" routerLink="/tabs/insights">
         <ion-icon name="analytics-outline" slot="start" color="primary"></ion-icon>
-        <ion-label><h3>Analisi e suggerimenti</h3><p>Andamento, categorie e consigli calcolati sul telefono</p></ion-label>
+        <ion-label><h3>Analisi e suggerimenti</h3><p>Periodi, categorie, calendario e consigli calcolati sul telefono</p></ion-label>
+      </ion-item>
+      <ion-item button detail="true" routerLink="/tabs/trends">
+        <ion-icon name="bar-chart-outline" slot="start" color="primary"></ion-icon>
+        <ion-label><h3>Andamento</h3><p>Entrate e uscite per giorno, settimana, mese e anno</p></ion-label>
       </ion-item>
       <ion-item button detail="true" routerLink="/tabs/categories">
         <ion-icon name="pricetags-outline" slot="start" color="primary"></ion-icon>
@@ -255,7 +323,7 @@
   </div>
 
   <!-- Dati -->
-  <div class="settings-group animate-in">
+  <div class="settings-group animate-in" id="settings-backup">
     <p class="section-title">Backup e dati</p>
     <ion-list class="surface-card" lines="inset">
       <ion-item button detail="true" (click)="exportBackup()" data-testid="backup-export">
@@ -285,6 +353,13 @@
         <ion-label>
           <h3>Importa da Money Manager</h3>
           <p>Aggiunge movimenti, categorie e budget da un file .mmbackup</p>
+        </ion-label>
+      </ion-item>
+      <ion-item button detail="true" (click)="storageInfo()" data-testid="storage-info">
+        <ion-icon name="information-circle-outline" slot="start" color="primary"></ion-icon>
+        <ion-label>
+          <h3>Dove sono i miei dati?</h3>
+          <p>{{ persisted === true ? 'Archivio protetto dalla pulizia automatica' : 'Sul dispositivo, cifrati · come non perderli' }}</p>
         </ion-label>
       </ion-item>
       <ion-item button detail="true" (click)="exportCsv()" lines="none">

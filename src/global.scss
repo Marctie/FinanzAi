@@ -199,18 +199,6 @@ ion-list:not(.surface-card) { background: transparent; }
   }
 }
 
-// ═══ Tablet / computer: contenuto centrato invece che stirato ═══════════════════
-@media (min-width: 720px) {
-  ion-content { --padding-start: max(24px, calc((100% - 680px) / 2)); --padding-end: max(24px, calc((100% - 680px) / 2)); }
-  ion-header ion-toolbar { --padding-start: max(24px, calc((100% - 680px) / 2)); --padding-end: max(24px, calc((100% - 680px) / 2)); }
-  .filter-chips { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
-}
-@media (min-width: 1024px) {
-  ion-content { --padding-start: max(24px, calc((100% - 840px) / 2)); --padding-end: max(24px, calc((100% - 840px) / 2)); }
-  ion-header ion-toolbar { --padding-start: max(24px, calc((100% - 840px) / 2)); --padding-end: max(24px, calc((100% - 840px) / 2)); }
-  ion-tab-bar { max-width: 840px; margin: 0 auto 12px; border-radius: 22px; }
-}
-
 // ═══ Area sicura (notch / Dynamic Island / barra Home, anche in orizzontale) ═════
 :root {
   --ion-safe-area-top: env(safe-area-inset-top);
@@ -432,3 +420,6 @@ html.fz-shielded body::after {
 
 @import './theme/shared-ui.scss';
 @import './theme/analytics.scss';
+@import './theme/features.scss';
+// per ultimo: gli adattamenti agli schermi vincono sulle regole di base
+@import './theme/responsive.scss';

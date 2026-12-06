@@ -1,0 +1,213 @@
+// ═══════════════════════════════════════════════════════════════════════════════
+// Adattamento a schermi e dispositivi
+//
+//   ≤ 374 px          iPhone SE / mini, Android piccoli: margini e testi più compatti
+//   375 – 719 px      telefoni (progetto di base)
+//   orizzontale bassa telefoni girati: area sicura laterale (notch), barre più basse
+//   720 – 1023 px     tablet in verticale / finestre medie: contenuto centrato (680 px)
+//   ≥ 1024 px         iPad in orizzontale, computer: barra di navigazione laterale, contenuto largo, griglie
+//   ≥ 1440 px         schermi grandi: contenuto fino a 1180 px
+//   hover / puntatore preciso: stati al passaggio del mouse, barre di scorrimento sottili
+//   PWA su iPhone (standalone): niente selezione accidentale, rimbalzo contenuto
+// ═══════════════════════════════════════════════════════════════════════════════
+
+:root {
+  // larghezza massima del contenuto (le pagine con moduli restano più strette)
+  --content-max: 100%;
+  --content-pad: max(var(--page-pad), env(safe-area-inset-left), env(safe-area-inset-right));
+}
+
+// Area sicura laterale (iPhone in orizzontale con notch / Dynamic Island) per contenuto, intestazioni e barra.
+ion-content {
+  --padding-start: max(var(--page-pad), env(safe-area-inset-left));
+  --padding-end: max(var(--page-pad), env(safe-area-inset-right));
+}
+ion-header ion-toolbar {
+  --padding-start: max(12px, env(safe-area-inset-left));
+  --padding-end: max(12px, env(safe-area-inset-right));
+}
+ion-tab-bar { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+// Le modali a tutto schermo hanno il proprio contenuto: stesso rientro.
+ion-modal ion-content { --padding-start: max(16px, env(safe-area-inset-left)); --padding-end: max(16px, env(safe-area-inset-right)); }
+
+// ─── Telefoni piccoli ─────────────────────────────────────────────────────────
+@media (max-width: 374px) {
+  :root { --page-pad: 14px; --radius-lg: 18px; }
+  .section-title { font-size: 11.5px; }
+  ion-toolbar ion-title { font-size: 16px; }
+  ion-tab-bar ion-tab-button { font-size: 9.5px; ion-icon { font-size: 22px; } }
+  .an-kind { font-size: 11.5px; padding: 6px 0; }
+  .an-kpi { padding: 11px 12px; }
+  .an-kpi-value { font-size: 16px; }
+  .an-switch button { padding: 6px 9px; font-size: 12px; }
+  .tr-stats { gap: 8px 10px; dd { font-size: 13.5px; } }
+  .tr-row { grid-template-columns: 84px 1fr auto; gap: 8px; }
+  .quick-links { gap: 6px; a { font-size: 11px; padding: 9px 2px; ion-icon { font-size: 20px; } } }
+  .fc-net strong { font-size: 21px; }
+  .seg2 { grid-template-columns: 1fr; }
+  .rec-tl-row { grid-template-columns: 64px 1fr auto; }
+  .cat-chip { font-size: 12.5px; padding: 5px 10px 5px 8px; }
+}
+
+// Telefoni molto stretti (es. Galaxy Fold chiuso, 280–320 px)
+@media (max-width: 330px) {
+  .quick-links { grid-template-columns: repeat(2, 1fr); }
+  .tr-stats { grid-template-columns: 1fr; }
+  .rec-summary { grid-template-columns: 1fr; }
+  .an-kpis { grid-template-columns: 1fr; }
+}
+
+// ─── Telefono in orizzontale ─────────────────────────────────────────────────
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --tab-bar-height: 48px; }
+  ion-header ion-toolbar { --min-height: 44px; }
+  ion-tab-bar ion-tab-button { flex-direction: row; gap: 6px; ion-icon { margin: 0; font-size: 20px; } }
+  ion-tab-bar ion-tab-button.tab-add ion-icon { padding: 7px; font-size: 22px; }
+  .an-chart, .an-chart.tall { height: 190px; }
+  // (stili della Home incapsulati nel componente: serve un selettore più specifico)
+  app-dashboard .saldo-banner { padding: 14px 20px; }
+  app-dashboard .saldo-banner .saldo-amount { font-size: 34px; margin-bottom: 4px; }
+  app-dashboard .saldo-banner .saldo-month { margin-bottom: 4px; }
+  .quick-links { margin-top: -6px; }
+  .fz-lock-pad { grid-template-columns: repeat(3, 58px); gap: 8px 18px; }
+  .fz-key { width: 58px; height: 58px; font-size: 24px; }
+}
+
+// ─── Tablet / finestre medie ─────────────────────────────────────────────────
+@media (min-width: 560px) {
+  .tr-sides { grid-template-columns: 1fr 1fr; }
+}
+
+@media (min-width: 720px) {
+  :root { --content-max: 680px; }
+  ion-content {
+    --padding-start: max(24px, calc((100% - var(--content-max)) / 2));
+    --padding-end: max(24px, calc((100% - var(--content-max)) / 2));
+  }
+  // intestazione larga quanto il contenuto e centrata (logo e pulsanti allineati alle schede sotto)
+  ion-header ion-toolbar {
+    max-width: calc(var(--content-max) + 48px);
+    margin-inline: auto;
+    --padding-start: 24px;
+    --padding-end: 24px;
+  }
+  .an-kinds { margin: 0; }
+  .filter-chips { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+  .an-kpis { grid-template-columns: repeat(4, 1fr); }
+  .an-chart { height: 260px; }
+  .an-chart.tall { height: 290px; }
+  .quick-links a { flex-direction: row; justify-content: center; font-size: 13px; padding: 11px 8px; }
+
+  // Modali come finestre centrate e non a tutto schermo
+  ion-modal:not(.modal-sheet):not(.onboarding-modal) {
+    --width: min(600px, 92vw);
+    --height: min(760px, 90vh);
+    --border-radius: 20px;
+  }
+  ion-modal.modal-sheet { --width: min(640px, 100%); --border-radius: 20px 20px 0 0; }
+}
+
+// ─── iPad in orizzontale / computer: barra di navigazione laterale ─────────────
+@media (min-width: 1024px) {
+  :root { --content-max: 1040px; --rail-width: 92px; --tab-bar-height: auto; }
+
+  // ion-tabs è una colonna (pagine + barra in basso): diventa una riga con la barra a sinistra.
+  ion-tabs { flex-direction: row !important; }
+  ion-tabs .tabs-inner { min-width: 0; }
+  ion-tab-bar {
+    order: -1;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    width: var(--rail-width);
+    min-width: var(--rail-width);
+    height: 100% !important;
+    max-width: none;
+    margin: 0;
+    padding: calc(env(safe-area-inset-top) + 20px) 8px 20px max(8px, env(safe-area-inset-left));
+    border-radius: 0;
+    border-top: 0;
+    border-right: 0.5px solid var(--ion-tab-bar-border-color);
+    box-shadow: none;
+
+    ion-tab-button {
+      flex: 0 0 auto;
+      width: 100%;
+      max-width: none;
+      height: 68px;
+      border-radius: 14px;
+      font-size: 11.5px;
+      transition: background .15s ease;
+      &.tab-selected { --background: var(--color-primary-soft); background: var(--color-primary-soft); }
+    }
+    // il "+" in cima, come pulsante principale
+    ion-tab-button.tab-add { order: -1; height: 76px; margin-bottom: 10px; ion-icon { font-size: 28px; padding: 12px; } }
+  }
+
+  // contenuto più largo, ma le pagine con moduli e liste restano leggibili
+  app-settings, app-add-transaction, app-categories, app-guide, app-goals, app-budgets, app-shared, app-wallet-detail,
+  app-transactions, app-recurring {
+    --content-max: 760px;
+  }
+
+  // Home a due colonne: grafici affiancati, suggerimenti accanto ai movimenti recenti
+  .home-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 20px;
+    align-items: start;
+    > .ai-summary { grid-column: 1 / -1; }
+  }
+  .home .chart-card canvas { max-height: 280px; }
+  .home { --content-max: 1040px; }
+  .quick-links { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  // Analisi e Andamento: schede su due colonne dove ha senso
+  .an-page .an-chart.tall { height: 320px; }
+  .tr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .an-kinds { max-width: 520px; margin: 0 auto; }
+}
+
+@media (min-width: 1440px) {
+  :root { --content-max: 1180px; }
+  .tr-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+// ─── Mouse e trackpad ────────────────────────────────────────────────────────
+@media (hover: hover) and (pointer: fine) {
+  .rec-rule, .an-cat, .an-row.as-btn, .tr-row, .an-link, .quick-links a, .cat-chip, .chip-cat, .an-kind, .an-switch button,
+  .seg3 button, .seg2 button, .theme-opt, .goals-banner {
+    transition: background .15s ease, box-shadow .15s ease, transform .15s ease;
+  }
+  .rec-rule:hover, .an-link:hover, .quick-links a:hover, .goals-banner:hover { box-shadow: 0 2px 4px rgba(15, 26, 42, .06), 0 10px 26px rgba(15, 26, 42, .09); }
+  .an-cat:hover, .an-row.as-btn:hover, .tr-row:not(.open):hover { background: var(--surface-alt); border-radius: 10px; }
+  .an-kind:not(.active):hover, .an-switch button:not(.active):hover, .seg3 button:not(.active):hover, .seg2 button:not(.active):hover {
+    color: var(--ion-text-color);
+  }
+  .cat-chip:hover, .chip-cat:hover { border-color: var(--color-primary); }
+  ion-tab-bar ion-tab-button:not(.tab-selected):hover { --color: var(--ion-text-color); }
+  button, [role="button"], a { cursor: pointer; }
+  // barre di scorrimento sottili e discrete
+  * { scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; }
+}
+
+// ─── Touch: bersagli comodi ───────────────────────────────────────────────────
+@media (pointer: coarse) {
+  .an-nav { width: 42px; height: 42px; }
+  .link-btn { padding: 10px 6px; }
+  .rec-right ion-icon { font-size: 26px; }
+}
+
+// ─── App sulla schermata Home (iPhone / Android / computer) ────────────────────
+@media (display-mode: standalone) {
+  // niente selezione del testo con la pressione prolungata, salvo nei campi
+  body { -webkit-user-select: none; user-select: none; }
+  input, textarea, [contenteditable], .recovery-code, .invite-code, .barcode-number { -webkit-user-select: text; user-select: text; }
+}
+
+// ─── Stampa (es. salvare in PDF Analisi o Andamento dal computer) ─────────────
+@media print {
+  ion-tab-bar, ion-header ion-buttons, .quick-links, .home-customize, app-footer, .web-login, .backup-reminder { display: none !important; }
+  ion-content { --background: #fff; }
+  .surface-card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
+}

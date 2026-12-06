@@ -1,4 +1,4 @@
-import { Category } from '../models/category.model';
+import type { Category } from '../models/category.model';
 
 export const DEFAULT_CATEGORIES: Category[] = [
   // ─── Uscite ────────────────────────────────────────────────────────────────

@@ -10,7 +10,8 @@ import { secureStore } from '../core/secure-store';
  * iscrizione alle notifiche push. I dati personali NON si toccano: appartengono al dispositivo, non all'account,
  * e dalla 1.2.0 esistono solo qui (cifrati).
  */
-const ACCOUNT_KEYS = ['finanzai_wallets', 'finanzai_push_endpoint', 'finanzai_sync_base', 'finanzai_sync_owner', 'finanzai_sync_dirty'];
+const ACCOUNT_KEYS = ['finanzai_wallets', 'finanzai_push_endpoint', 'finanzai_sync_base', 'finanzai_sync_owner', 'finanzai_sync_dirty',
+  'finanzai_relay_key', 'finanzai_relay_outbox'];
 const ACCOUNT_PREFIXES = ['finanzai_walletbase_'];
 
 /**

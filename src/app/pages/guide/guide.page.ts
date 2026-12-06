@@ -23,8 +23,30 @@ export class GuidePage {
           a: 'Tocca il pulsante "+" al centro della barra in basso. Scegli Uscita o Entrata, inserisci importo, titolo, categoria, data e — se vuoi — metodo di pagamento e note. Salva per confermare.',
         },
         {
-          q: 'A cosa serve il "suggerimento categoria"?',
-          a: 'Mentre scrivi il titolo, l\'app propone automaticamente una categoria in base a parole chiave (es. "Esselunga" → Spesa). Puoi sempre cambiarla manualmente dal menu a tendina.',
+          q: 'Come funziona il suggerimento della categoria?',
+          a: 'Mentre scrivi titolo e note, l\'app propone fino a tre categorie (sotto il campo Categoria) e ti dice perché: impara dai tuoi movimenti passati (se "Tigotà" è sempre stato Casa, lo propone di nuovo), riconosce le parole chiave delle categorie come parole intere ("bar" non scatta su "barbiere") e legge anche le note (titolo "Pagamento POS", nota "farmacia" → Salute). Finché non scegli tu, la categoria segue il suggerimento; appena la scegli a mano non viene più cambiata.',
+        },
+        {
+          q: 'Posso far ripetere un movimento ogni mese?',
+          a: 'Sì: attiva "Ripeti ogni mese" prima di salvare. Si crea una ricorrenza che registra il movimento da sola lo stesso giorno di ogni mese. La trovi e la modifichi in Ricorrenti.',
+        },
+      ],
+    },
+    {
+      icon: 'repeat-outline',
+      title: 'Movimenti ricorrenti',
+      items: [
+        {
+          q: 'Come imposto affitto, stipendio o abbonamenti?',
+          a: 'Home → Ricorrenti (o Altro → Movimenti ricorrenti) → "+". Scegli entrata o uscita, importo, titolo, categoria, la prima scadenza, la ripetizione (ogni mese, ogni N mesi, settimanale, annuale, anche "ultimo giorno del mese"), quando finisce (mai, a una data, dopo N volte), metodo di pagamento e note.',
+        },
+        {
+          q: 'Automatica o da confermare?',
+          a: 'Automatica: il giorno della scadenza il movimento si registra da solo (anche se apri l\'app giorni dopo). Da confermare: la scadenza compare in Home con un pulsante per registrarla; in Ricorrenti puoi anche correggere l\'importo (utile per le bollette) o saltarla.',
+        },
+        {
+          q: 'L\'app riconosce da sola i pagamenti ricorrenti?',
+          a: 'Sì: in fondo alla pagina Ricorrenti, "Sembrano ricorrenti" elenca i movimenti che si ripetono ogni mese con importo simile. Toccane uno per trasformarlo in ricorrenza con i campi già compilati.',
         },
       ],
     },
@@ -43,6 +65,34 @@ export class GuidePage {
         {
           q: 'Ho categorie doppie dopo l\'importazione: come le unisco?',
           a: 'Apri la categoria da togliere → "Unisci in un\'altra categoria" e scegli quella da tenere: tutti i movimenti (e il budget) passano lì. Se elimini una categoria che contiene movimenti, l\'app ti chiede dove spostarli, così non se ne perde nessuno.',
+        },
+      ],
+    },
+    {
+      icon: 'bar-chart-outline',
+      title: 'Andamento e stima del mese',
+      items: [
+        {
+          q: 'Dove vedo entrate e uscite per giorno, settimana, mese e anno?',
+          a: 'Home → Andamento (o Analisi → "Andamento per giorno, settimana, mese e anno"). Per ogni periodo vedi entrate e uscite separate, medie, mediana, periodo più caro e più leggero, periodi senza spese, saldo e quanto hai risparmiato. Toccando una barra o una riga si aprono categorie e movimenti di quel periodo. Sotto: spese fisse e variabili, piccole e grandi spese, abitudini (giorni senza spese, giorno record) e proiezione dell\'anno.',
+        },
+        {
+          q: 'Come viene calcolata la stima di fine mese?',
+          a: 'Uscite previste = già fatte + ricorrenti ancora in arrivo + spese variabili dei giorni che mancano, al ritmo che unisce questo mese e la media dei 3 mesi precedenti. Le spese eccezionali (molto più grandi del solito) contano nel totale ma non nel ritmo. Vedi anche se stai spendendo più o meno del solito e quanto puoi ancora spendere al giorno per chiudere in pari.',
+        },
+      ],
+    },
+    {
+      icon: 'swap-horizontal-outline',
+      title: 'Usare FinanzAI dal computer',
+      items: [
+        {
+          q: 'Se accedo dal computer vedo i movimenti dell\'iPhone?',
+          a: 'Non da soli: i movimenti stanno solo sul dispositivo, non sul cloud. Per portarli sul computer attiva Altro → "Passaggio tra dispositivi" su entrambi (stessa password di passaggio), poi sull\'iPhone tocca "Manda i miei dati agli altri dispositivi" e sul computer "Ricevi i dati dal principale": la copia cifrata viene cancellata dal cloud appena ricevuta.',
+        },
+        {
+          q: 'I movimenti che inserisco dal computer arrivano sull\'iPhone?',
+          a: 'Sì, con il passaggio attivo (iPhone = principale, computer = invia): ogni movimento aggiunto, modificato o eliminato dal computer parte cifrato verso una casella sul cloud. Appena apri l\'app sull\'iPhone vengono applicati e la casella viene svuotata: sul cloud non resta nulla. La password di passaggio non lascia mai i tuoi dispositivi.',
         },
       ],
     },

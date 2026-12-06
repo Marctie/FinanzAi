@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { Transaction } from '../models/transaction.model';
 import { AnalyticsService } from './analytics.service';
 import { CategoryService } from './category.service';
+import { suggestCategories } from '../core/category-match';
 
 export interface AiInsight {
   id: string;
@@ -15,13 +16,10 @@ export interface AiInsight {
 export class AiService {
   constructor(private analytics: AnalyticsService, private categories: CategoryService) {}
 
-  suggestCategory(title: string, type: 'income' | 'expense'): string {
-    const lower = title.toLowerCase();
-    const candidates = this.categories.getCategoriesByType(type);
-    for (const cat of candidates) {
-      if (cat.keywords.some(kw => lower.includes(kw))) return cat.id;
-    }
-    return type === 'income' ? 'altro-entrata' : 'altro-uscita';
+  /** Categoria più probabile per un titolo (parole intere, vedi core/category-match.ts), o "Altro". */
+  suggestCategory(title: string, type: 'income' | 'expense', notes = ''): string {
+    return suggestCategories({ title, notes }, type, this.categories.all, null, 1)[0]?.id
+      ?? (type === 'income' ? 'altro-entrata' : 'altro-uscita');
   }
 
   generateInsights(transactions: Transaction[]): AiInsight[] {
@@ -172,18 +170,4 @@ export class AiService {
     return recurring;
   }
 
-  forecastEndOfMonth(transactions: Transaction[]): number {
-    const now  = new Date();
-    const day  = now.getDate();
-    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const thisTx = transactions.filter(t => t.date.startsWith(month));
-
-    const income  = this.analytics.totalIncome(thisTx);
-    const expense = this.analytics.totalExpense(thisTx);
-    const dailySpend = day > 0 ? expense / day : 0;
-    const projectedExpense = dailySpend * daysInMonth;
-
-    return income - projectedExpense;
-  }
 }

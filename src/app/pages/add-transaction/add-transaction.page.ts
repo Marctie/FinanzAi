@@ -11,6 +11,9 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { ActionSheetController, AlertController } from '@ionic/angular';
 import { FxRate, FxService } from '../../services/fx.service';
 import { BASE_CURRENCY, CURRENCIES, currencyInfo, eurPerUnit, formatMoney, rateFromEurPerUnit, toEur } from '../../core/currency';
+import { CategorySuggestion, HistoryIndex, buildHistoryIndex, suggestCategories } from '../../core/category-match';
+import { RecurringService } from '../../services/recurring.service';
+import { describeRule } from '../../core/recurring';
 
 const LAST_CURRENCY_KEY = 'finanzai_last_currency';
 
@@ -26,6 +29,14 @@ export class AddTransactionPage implements OnInit {
   paymentMethods = PAYMENT_METHODS;
   suggestedCategory = '';
   today = new Date().toISOString();
+  /** Categorie proposte da titolo e note (dalla più probabile). */
+  suggestions: (CategorySuggestion & { name: string; emoji: string; color: string })[] = [];
+  /** true quando l'utente ha scelto la categoria a mano: da lì in poi i suggerimenti non la cambiano più. */
+  categoryTouched = false;
+  /** Crea anche una regola ricorrente mensile da questo movimento. */
+  makeRecurring = false;
+  private history: Partial<Record<'income' | 'expense', HistoryIndex>> = {};
+  private suggestTimer?: ReturnType<typeof setTimeout>;
 
   /** Valuta in cui è scritto l'importo (in viaggio: quella del posto). */
   currency = BASE_CURRENCY;
@@ -46,6 +57,7 @@ export class AddTransactionPage implements OnInit {
     private fxSvc:      FxService,
     private sheetCtrl:  ActionSheetController,
     private alertCtrl:  AlertController,
+    private recurring:  RecurringService,
   ) {}
 
   get isForeign(): boolean { return this.currency !== BASE_CURRENCY; }
@@ -83,8 +95,9 @@ export class AddTransactionPage implements OnInit {
       notes:    [''],
     });
 
-    this.form.get('type')!.valueChanges.subscribe(() => this.updateCategories());
-    this.form.get('title')!.valueChanges.subscribe(v => this.onTitleChange(v));
+    this.form.get('type')!.valueChanges.subscribe(() => { this.updateCategories(); this.scheduleSuggest(); });
+    this.form.get('title')!.valueChanges.subscribe(() => this.scheduleSuggest());
+    this.form.get('notes')!.valueChanges.subscribe(() => this.scheduleSuggest());
     this.form.get('date')!.valueChanges.subscribe(() => { if (this.isForeign && !this.manualRate) this.loadRate(); });
     this.updateCategories();
     this.fxSvc.refreshLatest().catch(() => undefined);
@@ -109,7 +122,9 @@ export class AddTransactionPage implements OnInit {
           this.fx = { rate: tx.original.rate, date: tx.original.rateDate, source: 'cache' };
           this.manualRate = !!tx.original.manual;
         }
+        this.categoryTouched = true;
         this.updateCategories();
+        this.computeSuggestions();
       }
     } else {
       // In viaggio si propone l'ultima valuta usata.
@@ -195,17 +210,56 @@ export class AddTransactionPage implements OnInit {
     }
   }
 
-  private onTitleChange(title: string): void {
-    if (this.isEditMode) return;
-    if (title?.length > 2) {
-      const type = this.form.get('type')!.value as 'income' | 'expense';
-      const suggested = this.ai.suggestCategory(title, type);
-      const cat = this.categorySvc.getCategoryById(suggested);
-      if (suggested !== this.form.get('category')!.value && cat) {
-        this.suggestedCategory = cat.name;
-        this.form.get('category')!.setValue(suggested);
-      }
+  // ─── Categoria suggerita ───────────────────────────────────────────────────
+  private scheduleSuggest(): void {
+    clearTimeout(this.suggestTimer);
+    this.suggestTimer = setTimeout(() => this.computeSuggestions(), 120);
+  }
+
+  /**
+   * Suggerimenti da titolo e note (core/category-match.ts): storico dei movimenti, parole chiave, nome della categoria.
+   * Finché l'utente non sceglie a mano, la categoria segue il suggerimento più probabile.
+   */
+  computeSuggestions(): void {
+    const type = this.form.get('type')!.value as 'income' | 'expense';
+    const title: string = this.form.get('title')!.value ?? '';
+    const notes: string = this.form.get('notes')!.value ?? '';
+    if (title.trim().length < 2 && notes.trim().length < 3) { this.suggestions = []; this.suggestedCategory = ''; return; }
+    const others = this.storage.transactionsSnapshot.filter(t => t.id !== this.editId);
+    const index = this.history[type] ??= buildHistoryIndex(others, type);
+    this.suggestions = suggestCategories({ title, notes }, type, this.categorySvc.all, index, 3).map(s => {
+      const c = this.categorySvc.getCategoryById(s.id);
+      return { ...s, name: c?.name ?? s.id, emoji: c?.emoji ?? '🏷️', color: c?.color ?? '#9aa5b1' };
+    });
+    const top = this.suggestions[0];
+    const ctrl = this.form.get('category')!;
+    if (!this.categoryTouched && top && top.score >= 3 && this.categories.some(c => c.id === top.id)) {
+      if (ctrl.value !== top.id) ctrl.setValue(top.id);
+      this.suggestedCategory = top.name;
+    } else if (!this.categoryTouched && !top) {
+      this.suggestedCategory = '';
     }
+  }
+
+  /** Scelta di un suggerimento (vale come scelta manuale). */
+  pickSuggestion(id: string): void {
+    this.categoryTouched = true;
+    this.form.get('category')!.setValue(id);
+  }
+
+  onCategoryPicked(): void { this.categoryTouched = true; }
+
+  get currentCategoryId(): string { return this.form.get('category')!.value; }
+
+  /** In modifica: il suggerimento principale è diverso dalla categoria scelta? */
+  get mismatch(): boolean {
+    const top = this.suggestions[0];
+    return !!top && top.score >= 6 && top.id !== this.currentCategoryId;
+  }
+
+  get recurringLabel(): string {
+    const d = this.dateStr();
+    return describeRule({ frequency: 'monthly', interval: 1, startDate: d });
   }
 
   setType(type: 'income' | 'expense'): void {
@@ -242,6 +296,7 @@ export class AddTransactionPage implements OnInit {
         notes:    val.notes?.trim() ?? '',
       });
     } else {
+      const ruleId = this.makeRecurring ? crypto.randomUUID() : null;
       const tx: Transaction = {
         id:          crypto.randomUUID(),
         type:        val.type,
@@ -253,11 +308,20 @@ export class AddTransactionPage implements OnInit {
         title:       val.title.trim(),
         paymentMethod: val.paymentMethod,
         notes:       val.notes?.trim() ?? '',
-        isRecurring: false,
-        recurringId: null,
+        isRecurring: !!ruleId,
+        recurringId: ruleId,
         profileId:   'default',
       };
       this.storage.addTransaction(tx);
+      if (ruleId) {
+        // regola mensile che parte da questo movimento (già registrato: la prima scadenza è considerata gestita)
+        this.recurring.save({
+          id: ruleId, type: tx.type, amount: tx.amount, title: tx.title, category: tx.category, notes: tx.notes,
+          ...(tx.paymentMethod ? { paymentMethod: tx.paymentMethod } : {}),
+          frequency: 'monthly', interval: 1, startDate: dateStr, autoAdd: true, active: true, lastDate: dateStr,
+          createdAt: new Date().toISOString(),
+        });
+      }
     }
     this.router.navigate(['/tabs/transactions']);
   }

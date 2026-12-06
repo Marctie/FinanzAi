@@ -62,6 +62,15 @@
       </div>
     </div>
 
+    <!-- Stima del mese in corso -->
+    <app-month-forecast *ngIf="prefs.kind === 'month' && period.current"></app-month-forecast>
+
+    <a class="an-link surface-card" routerLink="/tabs/trends" data-testid="an-to-trends">
+      <ion-icon name="bar-chart-outline"></ion-icon>
+      <span><strong>Andamento per giorno, settimana, mese e anno</strong><small>Entrate e uscite separate, medie, record, fisse e variabili</small></span>
+      <ion-icon name="chevron-forward-outline" class="an-link-chev"></ion-icon>
+    </a>
+
     <!-- Andamento -->
     <div class="an-card surface-card">
       <p class="an-card-title">{{ prefs.kind === 'month' ? 'Spesa accumulata nel mese' : 'Andamento mese per mese' }}</p>
@@ -184,12 +193,18 @@
   </ng-template>
 
   <!-- Obiettivi -->
+  <a class="an-link surface-card" routerLink="/tabs/recurring">
+    <ion-icon name="repeat-outline"></ion-icon>
+    <span><strong>Movimenti ricorrenti</strong><small>{{ recurringCount ? recurringCount + ' movimenti sembrano ricorrenti: trasformali in regole' : 'Affitto, stipendio, abbonamenti in automatico' }}</small></span>
+    <ion-icon name="chevron-forward-outline" class="an-link-chev"></ion-icon>
+  </a>
+
   <button type="button" class="goals-banner surface-card" (click)="goToGoals()">
     <span class="goals-banner-left">
       <ion-icon name="flag-outline" color="primary"></ion-icon>
       <span>
         <span class="goals-banner-title">Obiettivi di risparmio</span>
-        <span class="goals-banner-sub">{{ activeGoals }} obiettiv{{ activeGoals === 1 ? 'o attivo' : 'i attivi' }}<ng-container *ngIf="recurringCount"> · {{ recurringCount }} spese ricorrenti riconosciute</ng-container></span>
+        <span class="goals-banner-sub">{{ activeGoals }} obiettiv{{ activeGoals === 1 ? 'o attivo' : 'i attivi' }}</span>
       </span>
     </span>
     <ion-icon name="chevron-forward-outline" color="medium"></ion-icon>

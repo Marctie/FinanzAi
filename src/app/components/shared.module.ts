@@ -21,6 +21,8 @@ import { MoneyPipe }               from './pipes/money.pipe';
 import { MmImportComponent }       from './mm-import/mm-import.component';
 import { CategoryFormComponent }   from './category-form/category-form.component';
 import { CategoryDetailComponent } from './category-detail/category-detail.component';
+import { RecurringFormComponent }  from './recurring-form/recurring-form.component';
+import { MonthForecastComponent }  from './month-forecast/month-forecast.component';
 
 const COMPONENTS = [
   LogoComponent,
@@ -40,6 +42,8 @@ const COMPONENTS = [
   MmImportComponent,
   CategoryFormComponent,
   CategoryDetailComponent,
+  RecurringFormComponent,
+  MonthForecastComponent,
 ];
 
 @NgModule({

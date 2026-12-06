@@ -1,10 +1,17 @@
 import { Injectable } from '@angular/core';
 import { StorageService } from './storage.service';
 import { CategoryService } from './category.service';
+import { RecurringService } from './recurring.service';
 import { secureStore } from '../core/secure-store';
 import { PasswordEnvelope, isPasswordEnvelope, openWithPassword, sealWithPassword } from '../core/crypto.util';
 
 const AUTO_BACKUP_KEY = 'finanzai_auto_backup';
+/** Data dell'ultimo backup su file o sul cloud fatto dall'utente (per il promemoria in Home). */
+export const LAST_BACKUP_KEY = 'finanzai_last_backup';
+
+export function markBackupDone(): void {
+  try { localStorage.setItem(LAST_BACKUP_KEY, new Date().toISOString()); } catch { /* facoltativo */ }
+}
 
 export interface BackupData {
   transactions: unknown[];
@@ -13,6 +20,8 @@ export interface BackupData {
   preferences: unknown;
   customCategories: unknown[];
   loyaltyCards?: unknown[];
+  /** Regole dei movimenti ricorrenti (dalla 1.5.0; assenti nei backup precedenti). */
+  recurring?: unknown[];
 }
 
 interface BackupFile {
@@ -41,7 +50,7 @@ export class PasswordRequiredError extends Error {
 
 @Injectable({ providedIn: 'root' })
 export class BackupService {
-  constructor(private storage: StorageService, private categories: CategoryService) {}
+  constructor(private storage: StorageService, private categories: CategoryService, private recurring: RecurringService) {}
 
   /**
    * Esporta un backup completo CIFRATO con la password scelta (AES-GCM, PBKDF2 600.000 iterazioni).
@@ -54,7 +63,9 @@ export class BackupService {
       payload: await sealWithPassword(inner, password),
     };
     const name = `finanzai_backup_${inner.exportedAt.slice(0, 10)}.json`;
-    return saveFile(new Blob([JSON.stringify(file)], { type: 'application/json' }), name);
+    const r = await saveFile(new Blob([JSON.stringify(file)], { type: 'application/json' }), name);
+    if (r !== 'cancelled') markBackupDone();
+    return r;
   }
 
   /**
@@ -125,6 +136,7 @@ export class BackupService {
       preferences:      this.storage.prefsSnapshot,
       customCategories: this.categories.storedEntries,
       loyaltyCards:     this.storage.loyaltyCardsSnapshot,
+      recurring:        this.recurring.snapshot,
     };
   }
 
@@ -149,7 +161,7 @@ export class BackupService {
 
   /** Sostituisce i dati del dispositivo con quelli indicati (prima salva un backup automatico dello stato attuale). */
   async restoreData(data: Partial<BackupData>): Promise<RestoreResult> {
-    const { transactions, budgets, goals, preferences, customCategories, loyaltyCards } = data;
+    const { transactions, budgets, goals, preferences, customCategories, loyaltyCards, recurring } = data;
     if (!Array.isArray(transactions) || !Array.isArray(budgets) || !Array.isArray(goals)) {
       throw new Error('Struttura del backup non valida.');
     }
@@ -164,6 +176,8 @@ export class BackupService {
       loyaltyCards: Array.isArray(loyaltyCards) ? loyaltyCards as any : undefined,
     });
     this.categories.restoreCustom(Array.isArray(customCategories) ? customCategories as any : []);
+    // i backup delle versioni precedenti non hanno le regole: quelle del dispositivo restano
+    if (Array.isArray(recurring)) this.recurring.restore(recurring);
 
     return {
       transactions: transactions.length,

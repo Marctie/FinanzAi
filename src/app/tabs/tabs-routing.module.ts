@@ -28,6 +28,14 @@ const routes: Routes = [
         loadChildren: () => import('../pages/insights/insights.module').then(m => m.InsightsPageModule),
       },
       {
+        path: 'trends',
+        loadChildren: () => import('../pages/trends/trends.module').then(m => m.TrendsPageModule),
+      },
+      {
+        path: 'recurring',
+        loadChildren: () => import('../pages/recurring/recurring.module').then(m => m.RecurringPageModule),
+      },
+      {
         path: 'goals',
         loadChildren: () => import('../pages/goals/goals.module').then(m => m.GoalsPageModule),
       },

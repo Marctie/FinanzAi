@@ -363,3 +363,77 @@ pagina Insights mostrava l'id della categoria top invece del nome.
 Versione **1.4.0** (versionCode 7). Privacy policy invariata (nessun nuovo dato trattato, tutto sul dispositivo).
 **Prossima sessione**: ci si aggiorna domani. Idee proposte: sblocco con Face ID; APK Android 1.2/1.3 con aggiornamento
 della sezione "Sicurezza dei dati" su Play Console; eventuale riepilogo "spese del viaggio" per valuta.
+
+---
+
+## 2026-12-06 — Versione 1.5.0: accesso dal web, ricorrenti, andamento, stima del mese, passaggio web → iPhone, layout
+
+**Richiesta**: login dal web ("non mi compare proprio la schermata"); schermata di analisi per giorno, settimana, mese e
+anno con entrate e uscite separate, più altre analisi; controllo migliore della categoria quando si scrive una nota;
+sezione spese ricorrenti (data, ripetizione, note, entrate e uscite); stima del mese migliorata; miglioramenti a scelta;
+CSS rivisto per iPhone (web app) e web a ogni dimensione. Domande: con lo stesso account dal web vedo le transazioni?
+Si può passare dal cloud solo per il tempo necessario? Dove sono salvati i dati sull'iPhone, posso perderli?
+Cartella di lavoro: `Desktop/FinanzaAI temp da eliminare/FinanzAi`, allineata a `origin/main` (1.4.0).
+
+**Login dal web — diagnosi**: Supabase attivo e funzionante (auth risponde, registrazioni attive); sul sito pubblicato la
+modale di accesso si apre, ma solo da Altro → Account (terza sezione, sotto la sicurezza): sul web non c'era nessun
+invito ad accedere, quindi sembrava mancare. Ora: icona account sempre in alto a destra nella Home (verde se collegato),
+scheda "Hai un account FinanzAI? Accedi" in Home sul web finché non si accede o si tocca "Non ora", "Hai già un
+account? Accedi" nella presentazione iniziale, collegamenti diretti alle sezioni Account e Backup di Altro.
+
+**Risposta sulle transazioni dal web**: con lo stesso account il web NON vede i movimenti dell'iPhone: dalla 1.2.0 stanno
+solo sul dispositivo (cifrati), il cloud ha solo il backup cifrato su richiesta. Soluzione costruita, come chiesto:
+**passaggio tra dispositivi** (`services/relay.service.ts`).
+- iPhone = principale, computer = invia; stessa "password di passaggio" (PBKDF2 600.000 con sale = SHA-256 dell'id
+  account → chiave AES-GCM; testo di controllo cifrato per rifiutare una password diversa).
+- Computer → iPhone: ogni movimento aggiunto/modificato/eliminato va in coda (cifrata in locale), dopo 2,5 s parte
+  cifrato in una casella sul cloud; l'iPhone all'apertura (e ogni 90 s / al ritorno in primo piano) applica e **svuota
+  la casella**. iPhone → computer: "Manda i miei dati", il computer riceve e la copia viene **cancellata subito**.
+- Nessuna tabella nuova (i segreti per modificare lo schema non sono in questa copia): campo `relay` della riga
+  `personal_data`, scritto con controllo di versione (`mutateCloudDoc`); backup sul cloud e passaggio non si
+  cancellano a vicenda (anche `SyncService` ora usa `mutateCloudDoc`).
+
+**Risposta su dove stanno i dati sull'iPhone**: nella memoria privata della web app sulla schermata Home (WebKit:
+localStorage cifrato AES-256 + chiave non esportabile in IndexedDB), separata da Safari; l'app chiede `storage.persist()`.
+Non si perdono chiudendo/aggiornando; si perdono eliminando l'icona, cancellando i dati dei siti in Safari, perdendo o
+cambiando telefono. Garanzia vera = copia fuori dal telefono: nuovo **promemoria di backup** in Home (nessun backup su
+file/cloud da 14 giorni; rimandabile di 7) e voce **"Dove sono i miei dati?"** in Altro (stato di `persisted()`).
+
+**Ricorrenti** (`core/recurring.ts`, `services/recurring.service.ts`, `pages/recurring`, `components/recurring-form`):
+mensile/settimanale/annuale ogni N, ultimo giorno del mese, fine per data o numero di volte, automatiche o da
+confermare (Home: registra con un tocco; pagina: importo modificabile o salta), pausa, fisse al mese e quanto resta,
+prossimi 30 giorni, "Sembrano ricorrenti" dallo storico, "Ripeti ogni mese" nel modulo del movimento. Id stabile
+`rec-<regola>-<data>` (mai doppioni), regole cifrate (`finanzai_recurring`) e nei backup.
+
+**Andamento** (`pages/trends`): Giorno (31) / Settimana (12, lun–dom) / Mese (12) / Anno; uscite ed entrate separate
+con totale, variazione, media, mediana, record, periodi vuoti, saldo, % risparmiata; grafico (tutto / solo uscite / solo
+entrate con media, saldo o cumulato); elenco dei periodi con dettaglio (categorie e movimenti); altre analisi: dove
+vanno le uscite, da dove arrivano le entrate, fisse/variabili, piccole e grandi spese, abitudini (spesa media e tipica,
+giorni senza spese, serie più lunga, giorno record), proiezione dell'anno. Le medie ignorano i periodi prima del primo
+movimento (corretto dopo gli screenshot: la mediana delle entrate risultava 0).
+
+**Stima di fine mese** (`core/forecast.ts`, `components/month-forecast`, in Home e in Analisi): fisse in arrivo (regole
++ ricorrenti del mese scorso non ancora arrivati), variabili al ritmo pesato tra mese in corso e media dei 3 mesi prima,
+spese eccezionali (> max(150 €, 6 × mediana)) fuori dal ritmo, intervallo, ritmo rispetto al solito, quanto si può
+spendere al giorno, affidabilità, "Come è calcolata?". Prima era `entrate − (spesa media giornaliera × giorni)`.
+
+**Categoria dalla nota** (`core/category-match.ts`): titolo + note, storico (stesso negozio, parole già usate), parole
+chiave come parole intere (prima "bar" scattava su "barbiere", "tim" su "ultimo") con plurali; fino a 3 proposte con il
+motivo; la scelta manuale non viene più sovrascritta; in modifica "Forse è più adatta".
+
+**CSS** (`theme/responsive.scss`, `theme/features.scss`): ≤374 px compatto, ≤330 px una colonna, orizzontale con area
+sicura laterale e barre basse, 720 px contenuto centrato e modali come finestre, ≥1024 px **barra laterale** (con "+" in
+cima) e Home/Andamento su più colonne, ≥1440 px più largo, hover, touch, PWA standalone, stampa; intestazione allineata
+al contenuto. Manifest: orientamento libero, scorciatoie, sfondo chiaro.
+
+**Correzioni**: eccezione di Ionic `onAriaChanged` se l'aria-label di un `ion-button` cambia prima del caricamento
+(pulsante account con etichetta fissa); "Nuova transazione" → "Nuovo movimento".
+
+**Test**: unità 58 (20 nuovi in `tests/recurring.test.mts`: ricorrenze, stima, suggerimento categorie, andamento).
+E2E nuovi: `features15` 7/7, `layout` (6 pagine × 8 schermi + scuro: nessuno scorrimento orizzontale, barra al posto
+giusto), `relay` 6/6 contro Supabase reale (account di prova eliminato da solo). Regressioni: barra, sicurezza 8/8,
+analisi 8/8, valute 5/5. `mm-import.e2e` non eseguibile: legge il localStorage in chiaro (fermo alla 1.1.1, prima della
+cifratura) e richiede il file privato `.mmbackup`. `web.e2e` non eseguibile qui (servono i segreti di `keystore-privato/`).
+
+**Pubblicazione**: versione 1.5.0 (Android versionCode 8, APK non generato); web app su GitHub Pages; privacy policy
+IT/EN aggiornata (passaggio tra dispositivi: cifrato, sul server solo fino alla consegna).

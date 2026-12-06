@@ -1,14 +1,14 @@
 # Stato pubblicazione FinanzAI — riepilogo operativo
 
-> Ultimo aggiornamento: 2026-11-27. Questo file va tenuto aggiornato ad ogni sessione di lavoro, così se la conversazione si interrompe si può ripartire senza perdere contesto. Vedi anche [CHATLOG.md](./CHATLOG.md) per la cronologia dettagliata e [MANUALE.md](./MANUALE.md) per il manuale d'uso.
+> Ultimo aggiornamento: 2026-12-06. Questo file va tenuto aggiornato ad ogni sessione di lavoro, così se la conversazione si interrompe si può ripartire senza perdere contesto. Vedi anche [CHATLOG.md](./CHATLOG.md) per la cronologia dettagliata e [MANUALE.md](./MANUALE.md) per il manuale d'uso.
 
-## Stato attuale (27/11/2026)
+## Stato attuale (06/12/2026)
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Web app / PWA iPhone (https://marctie.github.io/FinanzAi/) | **1.4.0** | ✅ pubblicata (deploy automatico a ogni push su `main`) |
-| Android (Play Store, `com.finanzai.app`) | 1.1.x sullo store; codice a 1.4.0 (versionCode 7) | ⏸️ APK/AAB 1.2–1.4 non generati (non richiesti) |
-| Privacy policy (https://marctie.github.io/FinanzAI-Privacy/) | 1.3.0 (la 1.4.0 non cambia i dati trattati) | ✅ online (pagine in `docs/` del repo privacy) |
+| Web app / PWA iPhone (https://marctie.github.io/FinanzAi/) | **1.5.0** | ✅ pubblicata (deploy automatico a ogni push su `main`) |
+| Android (Play Store, `com.finanzai.app`) | 1.1.x sullo store; codice a 1.5.0 (versionCode 8) | ⏸️ APK/AAB 1.2–1.5 non generati (non richiesti) |
+| Privacy policy (https://marctie.github.io/FinanzAI-Privacy/) | 1.5.0 (aggiunto il passaggio tra dispositivi) | ✅ online (pagine in `docs/` del repo privacy) |
 
 **Ultime versioni**
 - **1.2.0** — dati personali solo sul dispositivo e cifrati (AES-256-GCM), PIN/password con blocco automatico, backup
@@ -17,13 +17,18 @@
 - **1.4.0** — pagina Analisi completa (periodi, confronti, calendario, giorni della settimana, dove spendi, valute,
   metodi di pagamento), scheda di ogni categoria, categorie predefinite modificabili/nascondibili, unione di categorie,
   Home personalizzabile.
+- **1.5.0** — accesso ben visibile dal web, movimenti ricorrenti (automatici o da confermare), Andamento per giorno /
+  settimana / mese / anno con entrate e uscite separate e altre analisi, stima di fine mese rifatta, categoria suggerita
+  da titolo + note + storico, **passaggio tra dispositivi** (web → iPhone cifrato, cancellato dal cloud dopo la
+  consegna), promemoria di backup, layout per telefoni piccoli, orizzontale, tablet e computer (barra laterale).
 
 **Prima di pubblicare la 1.2/1.3 su Play Store**: aggiornare la sezione "Sicurezza dei dati" della Play Console (i dati
 finanziari non vengono più raccolti dal server, salvo il backup cifrato facoltativo; nuova connessione a frankfurter.dev
-per i cambi, solo sigla valuta e data).
+per i cambi, solo sigla valuta e data; dalla 1.5.0 il passaggio tra dispositivi: dati cifrati end-to-end, sul server
+solo fino alla consegna).
 
 **Idee proposte, non ancora decise**: sblocco con Face ID / Touch ID (WebAuthn PRF); budget per periodo personalizzato;
-sottocategorie. **Widget iPhone: idea abbandonata dall'utente** (richiederebbero un'app iOS nativa).
+sottocategorie; passaggio automatico anche iPhone → computer; promemoria push per le ricorrenze "da confermare". **Widget iPhone: idea abbandonata dall'utente** (richiederebbero un'app iOS nativa).
 
 ## Backlog — prossime funzionalità richieste dall'utente (non ancora implementate)
 

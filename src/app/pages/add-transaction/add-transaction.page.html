@@ -5,7 +5,7 @@
         <ion-icon name="close-outline" slot="icon-only"></ion-icon>
       </ion-button>
     </ion-buttons>
-    <ion-title>{{ isEditMode ? 'Modifica' : 'Nuova transazione' }}</ion-title>
+    <ion-title>{{ isEditMode ? 'Modifica' : 'Nuovo movimento' }}</ion-title>
     <ion-buttons slot="end">
       <ion-button (click)="save()" [disabled]="!canSave" fill="solid" shape="round" color="primary" data-testid="tx-save">
         {{ isEditMode ? 'Aggiorna' : 'Salva' }}
@@ -59,19 +59,30 @@
       </ion-input>
     </ion-item>
 
-    <p class="ai-suggestion" *ngIf="suggestedCategory && !isEditMode">
-      <ion-icon name="sparkles-outline"></ion-icon>
-      Categoria suggerita: <strong>{{ suggestedCategory }}</strong>
-    </p>
-
     <ion-item class="form-item" lines="none">
       <ion-icon name="pricetag-outline" slot="start" color="medium"></ion-icon>
-      <ion-select placeholder="Categoria" formControlName="category" interface="action-sheet">
+      <ion-select placeholder="Categoria" formControlName="category" interface="action-sheet" (ionChange)="onCategoryPicked()" data-testid="category-select">
         <ion-select-option *ngFor="let cat of categories" [value]="cat.id">
           {{ cat.emoji }} {{ cat.name }}
         </ion-select-option>
       </ion-select>
     </ion-item>
+
+    <!-- Suggerimenti di categoria (titolo + note + storico) -->
+    <div class="cat-suggest" *ngIf="suggestions.length" data-testid="cat-suggest">
+      <p class="cat-suggest-head">
+        <ion-icon name="sparkles-outline"></ion-icon>
+        <ng-container *ngIf="!mismatch">{{ categoryTouched ? 'Suggerite' : 'Scelta in automatico' }}</ng-container>
+        <ng-container *ngIf="mismatch">Forse è più adatta</ng-container>
+      </p>
+      <div class="cat-suggest-chips">
+        <button type="button" *ngFor="let s of suggestions" class="cat-chip" [class.active]="s.id === currentCategoryId"
+          [style.--chip-color]="s.color" (click)="pickSuggestion(s.id)" [attr.data-sugg]="s.id">
+          <span>{{ s.emoji }}</span>{{ s.name }}
+        </button>
+      </div>
+      <p class="cat-suggest-why" *ngIf="suggestions[0].reason">{{ suggestions[0].emoji }} {{ suggestions[0].name }}: {{ suggestions[0].reason }}</p>
+    </div>
 
     <ion-item class="form-item" lines="none">
       <ion-icon name="calendar-outline" slot="start" color="medium"></ion-icon>
@@ -102,8 +113,16 @@
         placeholder="Note (opzionale)"
         formControlName="notes"
         rows="2"
-        autoGrow>
+        autoGrow
+        data-testid="notes-input">
       </ion-textarea>
+    </ion-item>
+
+    <ion-item class="form-item" lines="none" *ngIf="!isEditMode">
+      <ion-icon name="repeat-outline" slot="start" color="medium"></ion-icon>
+      <ion-toggle [checked]="makeRecurring" (ionChange)="makeRecurring = $any($event).detail.checked" data-testid="make-recurring">
+        <ion-label>Ripeti ogni mese<p *ngIf="makeRecurring">{{ recurringLabel }} · si registra da solo (modificabile in Ricorrenti)</p></ion-label>
+      </ion-toggle>
     </ion-item>
   </div>
 

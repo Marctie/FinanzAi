@@ -5,9 +5,10 @@ import { AuthService } from './auth.service';
 import { PREFS_KEY, StorageService } from './storage.service';
 import { TelemetryService } from './telemetry.service';
 import { WalletService } from './wallet.service';
-import { BackupData, BackupService, PasswordRequiredError } from './backup.service';
+import { BackupData, BackupService, PasswordRequiredError, markBackupDone } from './backup.service';
 import { localChanges$ } from '../core/local-changes';
 import { PasswordEnvelope, isPasswordEnvelope, openWithPassword, sealWithPassword } from '../core/crypto.util';
+import { CloudRowDoc, mutateCloudDoc } from './relay.service';
 
 export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
 
@@ -132,7 +133,7 @@ export class SyncService {
     const doc = data.data as CloudDoc | Partial<PersonalDoc> | null;
     if (isCloudEnvelope(doc)) return { savedAt: doc.savedAt ?? data.updated_at, encrypted: true, transactions: null };
     const tx = (doc as Partial<PersonalDoc> | null)?.transactions;
-    if (!Array.isArray(tx)) return null;
+    if (!Array.isArray(tx)) return null;      // nessun backup (la riga può contenere solo la casella del passaggio)
     return { savedAt: data.updated_at, encrypted: false, transactions: tx.length };
   }
 
@@ -142,13 +143,14 @@ export class SyncService {
     if (!navigator.onLine) throw new Error('Nessuna connessione a internet');
     const savedAt = new Date().toISOString();
     const doc: CloudDoc = { app: 'finanzai', encrypted: true, savedAt, payload: await sealWithPassword(this.backup.collect(), password) };
-    const { data: row } = await this.auth.supabase.from('personal_data').select('version').eq('user_id', this.userId).maybeSingle();
-    const { error } = await this.auth.supabase.from('personal_data')
-      .upsert({ user_id: this.userId, data: doc, version: (row?.version ?? 0) + 1 }, { onConflict: 'user_id' });
-    if (error) {
+    try {
+      // si sostituisce solo il backup: la casella del passaggio tra dispositivi (campo relay) resta
+      await mutateCloudDoc(this.auth.supabase, this.userId, old => ({ ...doc, ...(old.relay ? { relay: old.relay } : {}) }));
+    } catch (error) {
       this.telemetry.captureError(error, 'sync', { fase: 'backup_cloud' });
       throw new Error('Backup non riuscito, riprova');
     }
+    markBackupDone();
     this.telemetry.track('backup_cloud_salvato');
     return { savedAt, encrypted: true, transactions: null };
   }
@@ -162,7 +164,9 @@ export class SyncService {
     if (!navigator.onLine) throw new Error('Nessuna connessione a internet');
     const { data, error } = await this.auth.supabase.from('personal_data').select('data').eq('user_id', this.userId).maybeSingle();
     if (error) throw new Error('Ripristino non riuscito, riprova');
-    if (!data?.data) throw new Error('Non c\'è ancora nessun backup sul cloud');
+    // la riga può contenere solo la casella del passaggio tra dispositivi: non è un backup
+    const hasLegacy = Array.isArray((data?.data as Partial<PersonalDoc> | null)?.transactions);
+    if (!data?.data || (!isCloudEnvelope(data.data) && !hasLegacy)) throw new Error('Non c\'è ancora nessun backup sul cloud');
     let d: Partial<BackupData>;
     if (isCloudEnvelope(data.data)) {
       if (!password) throw new PasswordRequiredError();
@@ -181,8 +185,12 @@ export class SyncService {
   /** Elimina la copia sul cloud (i dati sul dispositivo restano). */
   async deleteCloudBackup(): Promise<void> {
     if (!this.userId) return;
-    const { error } = await this.auth.supabase.from('personal_data').delete().eq('user_id', this.userId);
-    if (error) throw new Error('Eliminazione non riuscita, riprova');
+    try {
+      // resta solo l'eventuale casella del passaggio tra dispositivi; senza, la riga viene eliminata
+      await mutateCloudDoc(this.auth.supabase, this.userId, old => old.relay ? { relay: old.relay } as CloudRowDoc : null);
+    } catch {
+      throw new Error('Eliminazione non riuscita, riprova');
+    }
     this.telemetry.track('backup_cloud_eliminato');
   }
 

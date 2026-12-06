@@ -3,7 +3,7 @@
 App di finanza personale (Angular 20 + Ionic 8 + Capacitor 8) per **Android** (Play Store, `com.finanzai.app`) e come
 **web app installabile su iPhone** (PWA su GitHub Pages: https://marctie.github.io/FinanzAi/).
 
-**Versione attuale: 1.4.0** (Android versionCode 7) · storico in [docs/CHATLOG.md](docs/CHATLOG.md) ·
+**Versione attuale: 1.5.0** (Android versionCode 8) · storico in [docs/CHATLOG.md](docs/CHATLOG.md) ·
 **manuale d'uso** in [docs/MANUALE.md](docs/MANUALE.md) · stato in [docs/STATO_PUBBLICAZIONE.md](docs/STATO_PUBBLICAZIONE.md)
 
 ## Funzioni
@@ -25,6 +25,29 @@ App di finanza personale (Angular 20 + Ionic 8 + Capacitor 8) per **Android** (P
   "modifiche" nello stesso elenco cifrato delle personalizzate, quindi compatibili con i backup), nascoste nella scelta,
   unione di due categorie e spostamento dei movimenti quando se ne elimina una (`services/category-editor.service.ts`,
   `StorageService.reassignCategory`). **Home personalizzabile** (sezioni visibili, andamento 6/12 mesi).
+- **Movimenti ricorrenti** (1.5.0, `core/recurring.ts`, `services/recurring.service.ts`, `pages/recurring`): regole
+  mensili/settimanali/annuali ogni N periodi, ultimo giorno del mese, fine per data o numero di volte, automatiche (si
+  registrano all'apertura, anche in ritardo) o da confermare (in Home, con importo modificabile, o da saltare). Ogni
+  scadenza genera il movimento `rec-<regola>-<data>`: mai doppioni. "Ripeti ogni mese" dal modulo del movimento,
+  ricorrenze riconosciute dallo storico (`detectCandidates`), regole cifrate (`finanzai_recurring`) e nei backup.
+- **Andamento per giorno / settimana / mese / anno** (1.5.0, `pages/trends`, `buckets`/`sideStats`/… in `core/analytics.ts`):
+  entrate e uscite separate, medie e mediane (senza contare i periodi prima del primo movimento), record, periodi senza
+  spese, saldo e cumulato, dettaglio di ogni periodo, fisse/variabili, fasce di importo, abitudini, proiezione dell'anno.
+- **Stima di fine mese** (1.5.0, `core/forecast.ts`, `components/month-forecast`): fisse in arrivo (regole + ricorrenti del
+  mese scorso), ritmo delle variabili pesato tra mese in corso e media dei 3 mesi prima, spese eccezionali fuori dal
+  ritmo, intervallo, ritmo rispetto al solito, quanto si può spendere al giorno.
+- **Suggerimento della categoria** (1.5.0, `core/category-match.ts`): titolo + note, storico dell'utente (stesso negozio
+  e parole già usate), parole chiave come parole intere con plurali; tre proposte con il motivo; la scelta manuale non
+  viene più sovrascritta.
+- **Passaggio tra dispositivi** (1.5.0, `services/relay.service.ts`): il computer manda al dispositivo principale (iPhone)
+  i movimenti aggiunti/modificati/eliminati, cifrati con una password di passaggio (PBKDF2 con sale legato all'account →
+  AES-GCM); il principale li applica e svuota la casella. Copia completa principale → computer, cancellata appena
+  ricevuta. Nessuna tabella nuova: campo `relay` della riga `personal_data`, scritto con controllo di versione
+  (`mutateCloudDoc`) insieme al backup sul cloud senza che si cancellino a vicenda.
+- **Web e schermi** (1.5.0): accesso visibile dal web (icona account in Home, invito finché non si accede, "Hai già un
+  account?" nella presentazione); barra laterale da 1024 px, Home e analisi su più colonne, telefoni piccoli, orizzontale
+  con notch, modali centrate su tablet/computer, stati hover, stampa (`theme/responsive.scss`, `theme/features.scss`).
+  Promemoria di backup in Home e "Dove sono i miei dati?" in Altro.
 - **Backup cifrati con password**: su file (su iPhone "Salva su File") e, con l'account, **sul cloud solo su richiesta**
   e cifrati end-to-end (il server riceve solo dati illeggibili).
 - **Account facoltativo** (Supabase Auth) su web e Android, con **codice di recupero** della password (non serve email).
@@ -58,6 +81,7 @@ App di finanza personale (Angular 20 + Ionic 8 + Capacitor 8) per **Android** (P
 | 9 | 1.2.0: dati solo locali e cifrati, PIN, backup cifrati, CSP, nuovo design per iPhone | ✅ |
 | 10 | 1.3.0: spese in valuta estera con cambio BCE | ✅ |
 | 11 | 1.4.0: Analisi completa, scheda categoria, categorie e Home personalizzabili | ✅ |
+| 12 | 1.5.0: ricorrenti, andamento per periodo, stima del mese, categorie da note e storico, passaggio web → iPhone, layout per ogni schermo | ✅ |
 
 ## Struttura
 
@@ -72,7 +96,7 @@ src/app/
 src/sw.js          service worker (cache offline + notifiche push), solo web
 supabase/          schema.sql (tabelle, RLS, funzioni, recupero, telemetria), cron.sql, functions/
 scripts/           apply-schema, deploy-functions, bump-version, harden-web (CSP), env (legge keystore-privato/secrets.env)
-tests/             logic/mmbackup/crypto.test.mts (unità), e2e/ (web, sicurezza, barra, Android, cleanup)
+tests/             logic/mmbackup/crypto/analytics/recurring.test.mts (unità), e2e/ (web, sicurezza, barra, analisi, valute, 1.5.0, impaginazione, passaggio, Android, cleanup)
 android/           progetto nativo Capacitor
 docs/              CHATLOG, guida e stato pubblicazione Play, sicurezza dei dati
 keystore-privato/  ESCLUSA DA GIT: keystore di firma e tutti i segreti
@@ -84,7 +108,7 @@ keystore-privato/  ESCLUSA DA GIT: keystore di firma e tutti i segreti
 |---|---|---|
 | `localStorage` (`finanzai_*`), **cifrato** (`enc1:…`) | movimenti, budget, obiettivi, categorie, carte personali, backup automatico, cache dei wallet, sessione dell'account | solo il dispositivo (con il PIN: solo chi conosce il PIN) |
 | IndexedDB `finanzai-vault` | chiave AES **non esportabile** (solo senza PIN) | nessuno: il codice può usarla ma non leggerla |
-| `personal_data` (1 riga per utente) | **solo se l'utente preme "Salva backup cifrato sul cloud"**: busta `{encrypted, payload}` cifrata sul telefono con la password di backup | solo l'utente (RLS), e comunque illeggibile senza password |
+| `personal_data` (1 riga per utente) | **solo su richiesta**: busta `{encrypted, payload}` del backup (password di backup) e/o `relay: {check, items[], snapshot}` del passaggio tra dispositivi (password di passaggio; `items` e `snapshot` cancellati appena ricevuti) | solo l'utente (RLS), e comunque illeggibile senza password |
 | `wallets` (documento JSON `{expenses, loyaltyCards}` con `version`) + `wallet_members` | spese e carte condivise | solo i membri (RLS) |
 | `user_settings` | preferenze (tema, valuta, notifiche, orario, fuso) | solo l'utente |
 | `profiles` | nome visibile agli altri membri | solo l'utente (gli altri lo vedono tramite `wallet_members`) |
@@ -204,6 +228,13 @@ cd android; .\gradlew.bat bundleRelease assembleRelease    # AAB per il Play Sto
 - **Analisi e categorie**: `node tests/e2e/analytics.e2e.mjs` (periodi, confronti, scheda categoria, rinomina/nascondi/unisci,
   Home personalizzata, dati sempre cifrati, nessun errore).
 - **Valute**: `node tests/e2e/fx.e2e.mjs` (sterline con cambio BCE, cambio manuale, valuta ricordata, offline, CSP).
+- **Funzioni 1.5.0** (solo locale): `node tests/e2e/features15.e2e.mjs` (accesso dal web, categoria da note e storico,
+  "Ripeti ogni mese", ricorrenze automatiche e da confermare senza doppioni, andamento nelle 4 granularità, stima, promemoria backup).
+- **Impaginazione**: `node tests/e2e/layout.e2e.mjs` (6 pagine × 8 schermi da 320 px a 1440 px, chiaro e scuro: niente
+  scorrimento orizzontale, barra in basso o laterale; con `SHOT_DIR=…` salva gli screenshot).
+- **Passaggio tra dispositivi** (Supabase reale, senza segreti): `node tests/e2e/relay.e2e.mjs` (due dispositivi dello
+  stesso account, password sbagliata rifiutata, copia e casella cancellate dal cloud dopo la consegna, convivenza con il
+  backup sul cloud; l'account di prova si elimina da solo).
 - Alla fine: `npm run test:cleanup` cancella gli utenti `@example.org`, i loro wallet ed eventi.
 
 ## Web app per iPhone (PWA)

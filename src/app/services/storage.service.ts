@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { Transaction } from '../models/transaction.model';
 import { Budget } from '../models/budget.model';
 import { Goal } from '../models/goal.model';
@@ -32,6 +32,9 @@ const KEYS = {
 
 export const PREFS_KEY = KEYS.preferences;
 
+/** Modifica di un movimento fatta dall'utente su questo dispositivo (per il passaggio verso il dispositivo principale). */
+export type TxChange = { op: 'upsert'; tx: Transaction } | { op: 'delete'; id: string };
+
 @Injectable({ providedIn: 'root' })
 export class StorageService {
   private transactions$ = new BehaviorSubject<Transaction[]>([]);
@@ -40,6 +43,9 @@ export class StorageService {
   private prefs$        = new BehaviorSubject<UserPreferences>(DEFAULT_PREFERENCES);
   private demoActive$   = new BehaviorSubject<boolean>(false);
   private loyaltyCards$ = new BehaviorSubject<LoyaltyCard[]>([]);
+
+  /** Modifiche ai movimenti fatte qui (non quelle arrivate da backup, importazioni o altri dispositivi). */
+  readonly txChanges$ = new Subject<TxChange>();
 
   get transactions()  { return this.transactions$.asObservable(); }
   get demoActive()    { return this.demoActive$.asObservable(); }
@@ -90,18 +96,38 @@ export class StorageService {
     const list = [tx, ...this.transactions$.value];
     this.save(KEYS.transactions, list);
     this.transactions$.next(list);
+    this.txChanges$.next({ op: 'upsert', tx });
+  }
+
+  /**
+   * Aggiunge o aggiorna più movimenti in un colpo solo (ricorrenze, movimenti arrivati da un altro dispositivo).
+   * `track` = false: non vanno rispediti al dispositivo principale (es. sono appena arrivati da lì).
+   */
+  upsertTransactions(txs: Transaction[], track = true): { added: number; updated: number } {
+    if (!txs.length) return { added: 0, updated: 0 };
+    const byId = new Map(this.transactions$.value.map(t => [t.id, t]));
+    let added = 0, updated = 0;
+    for (const t of txs) { byId.has(t.id) ? updated++ : added++; byId.set(t.id, t); }
+    const list = [...byId.values()].sort((a, b) => b.date.localeCompare(a.date));
+    this.save(KEYS.transactions, list);
+    this.transactions$.next(list);
+    if (track) txs.forEach(tx => this.txChanges$.next({ op: 'upsert', tx }));
+    return { added, updated };
   }
 
   updateTransaction(tx: Transaction): void {
     const list = this.transactions$.value.map(t => t.id === tx.id ? tx : t);
     this.save(KEYS.transactions, list);
     this.transactions$.next(list);
+    this.txChanges$.next({ op: 'upsert', tx });
   }
 
-  deleteTransaction(id: string): void {
+  deleteTransaction(id: string, track = true): void {
     const list = this.transactions$.value.filter(t => t.id !== id);
+    if (list.length === this.transactions$.value.length) return;
     this.save(KEYS.transactions, list);
     this.transactions$.next(list);
+    if (track) this.txChanges$.next({ op: 'delete', id });
   }
 
   /** Sposta tutti i movimenti (e il budget) di una categoria in un'altra. Restituisce quanti movimenti ha spostato. */

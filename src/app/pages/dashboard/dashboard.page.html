@@ -9,11 +9,39 @@
       <ion-button routerLink="/tabs/insights" fill="clear" aria-label="Analisi" data-testid="open-analysis">
         <ion-icon name="stats-chart-outline" slot="icon-only"></ion-icon>
       </ion-button>
+      <ion-button fill="clear" (click)="openAccount()" aria-label="Account e accesso" data-testid="home-account"
+        class="account-btn" [class.signed-in]="!!user">
+        <ion-icon [name]="user ? 'person-circle' : 'person-circle-outline'" slot="icon-only"></ion-icon>
+      </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content>
+<ion-content class="home">
+  <!-- Sul web, senza account: l'accesso in evidenza -->
+  <div class="web-login surface-card animate-in" *ngIf="showWebLogin" data-testid="web-login">
+    <ion-icon name="person-circle-outline" class="web-login-icon"></ion-icon>
+    <div class="web-login-text">
+      <p class="web-login-title">Hai un account FinanzAI?</p>
+      <p>Accedi per ricevere qui i dati del tuo iPhone, mandargli i movimenti che inserisci dal computer, usare i wallet condivisi e il backup cifrato.</p>
+    </div>
+    <div class="web-login-actions">
+      <ion-button shape="round" size="small" (click)="openAccount()" data-testid="web-login-btn">Accedi</ion-button>
+      <ion-button fill="clear" size="small" color="medium" (click)="dismissWebLogin()">Non ora</ion-button>
+    </div>
+  </div>
+
+  <!-- Promemoria backup -->
+  <div class="backup-reminder animate-in" *ngIf="showBackupReminder" data-testid="backup-reminder">
+    <ion-icon name="shield-half-outline"></ion-icon>
+    <p><strong>{{ backupDays === null ? 'Non hai ancora un backup' : 'Ultimo backup ' + backupDays + ' giorni fa' }}.</strong>
+      I dati sono solo su questo dispositivo: tieni una copia cifrata su File o sul cloud.</p>
+    <div>
+      <ion-button size="small" shape="round" (click)="goBackup()">Fai backup</ion-button>
+      <ion-button size="small" fill="clear" color="medium" (click)="snoozeBackup()">Dopo</ion-button>
+    </div>
+  </div>
+
   <!-- Banner dati dimostrativi -->
   <div class="demo-banner animate-in" *ngIf="isDemoActive">
     <div class="demo-banner-text">
@@ -36,7 +64,10 @@
       {{ balanceSign }}{{ formatCurrency(balance) }}
     </h1>
     <p class="saldo-forecast num" *ngIf="forecast !== 0">
-      Previsione fine mese: <strong>{{ formatCurrency(forecast) }}</strong>
+      Previsione fine mese: <strong>{{ forecast >= 0 ? '+' : '' }}{{ formatCurrency(forecast) }}</strong>
+    </p>
+    <p class="saldo-relay" *ngIf="relayRole === 'send' && relayOutbox > 0">
+      <ion-icon name="swap-horizontal-outline"></ion-icon> {{ relayOutbox }} moviment{{ relayOutbox === 1 ? 'o' : 'i' }} in viaggio verso il dispositivo principale
     </p>
   </div>
 
@@ -61,6 +92,46 @@
     </div>
   </div>
 
+  <!-- Collegamenti rapidi -->
+  <nav class="quick-links animate-in" aria-label="Collegamenti rapidi">
+    <a routerLink="/tabs/trends" data-testid="ql-trends"><ion-icon name="bar-chart-outline"></ion-icon><span>Andamento</span></a>
+    <a routerLink="/tabs/insights"><ion-icon name="analytics-outline"></ion-icon><span>Analisi</span></a>
+    <a routerLink="/tabs/recurring" data-testid="ql-recurring"><ion-icon name="repeat-outline"></ion-icon><span>Ricorrenti</span></a>
+    <a routerLink="/tabs/goals"><ion-icon name="flag-outline"></ion-icon><span>Obiettivi</span></a>
+  </nav>
+
+  <!-- Ricorrenti da confermare e in arrivo -->
+  <div class="section animate-in" *ngIf="show('recurring') && (pending.length || nextRecurring.length)">
+    <div class="section-header">
+      <p class="section-title" style="margin:0">{{ pending.length ? 'Da confermare' : 'Ricorrenti in arrivo' }}</p>
+      <ion-button fill="clear" size="small" class="see-all-btn" (click)="openRecurring()">
+        Tutte <ion-icon name="chevron-forward-outline" slot="end"></ion-icon>
+      </ion-button>
+    </div>
+    <div class="surface-card home-rec">
+      <div class="home-rec-row pending" *ngFor="let o of pending.slice(0, 3)" data-testid="home-pending">
+        <span class="home-rec-emoji">{{ recEmoji(o.rule.category) }}</span>
+        <span class="home-rec-name">{{ o.rule.title }}<small>{{ recDay(o.date) }} · da confermare</small></span>
+        <span class="num" [class.amount-positive]="o.rule.type === 'income'">{{ o.rule.amount | money }}</span>
+        <ion-button size="small" shape="round" (click)="quickConfirm(o)" aria-label="Registra">
+          <ion-icon name="checkmark" slot="icon-only"></ion-icon>
+        </ion-button>
+      </div>
+      <div class="home-rec-row" *ngFor="let o of nextRecurring">
+        <span class="home-rec-emoji">{{ recEmoji(o.rule.category) }}</span>
+        <span class="home-rec-name">{{ o.rule.title }}<small>{{ recDay(o.date) }}{{ o.rule.autoAdd ? '' : ' · da confermare' }}</small></span>
+        <span class="num" [class.amount-positive]="o.rule.type === 'income'" [class.amount-negative]="o.rule.type === 'expense'">
+          {{ o.rule.type === 'income' ? '+' : '−' }}{{ o.rule.amount | money }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stima di fine mese -->
+  <div class="section animate-in" *ngIf="show('forecast') && transactions.length">
+    <app-month-forecast></app-month-forecast>
+  </div>
+
+  <div class="home-grid">
   <!-- AI Monthly Summary -->
   <div class="section animate-in ai-summary" *ngIf="aiMonthlySummary && show('summary')">
     <div class="surface-card summary-card">
@@ -126,6 +197,8 @@
         actionRoute="/tabs/add-transaction">
       </app-empty-state>
     </ng-template>
+  </div>
+
   </div>
 
   <div class="home-customize">

@@ -1,6 +1,6 @@
 {
   "name": "finanzai",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": "FinanzAI",
   "homepage": "https://finanzai.app/",
   "scripts": {
@@ -17,7 +17,7 @@
     "version:minor": "node scripts/bump-version.mjs minor",
     "deploy:functions": "node scripts/deploy-functions.mjs",
     "db:apply": "node scripts/apply-schema.mjs",
-    "test:logic": "node --no-warnings tests/logic.test.mts && node --no-warnings tests/mmbackup.test.mts && node --no-warnings tests/crypto.test.mts && node --no-warnings tests/analytics.test.mts",
+    "test:logic": "node --no-warnings tests/logic.test.mts && node --no-warnings tests/mmbackup.test.mts && node --no-warnings tests/crypto.test.mts && node --no-warnings tests/analytics.test.mts && node --no-warnings tests/recurring.test.mts",
     "test:cleanup": "node tests/e2e/cleanup.mjs"
   },
   "private": true,

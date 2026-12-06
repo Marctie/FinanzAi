@@ -54,6 +54,7 @@ const WRAP_AAD = 'finanzai-vault-key';
 const SENSITIVE_KEYS = new Set([
   'finanzai_transactions', 'finanzai_budgets', 'finanzai_goals', 'finanzai_loyalty_cards',
   'finanzai_custom_categories', 'finanzai_auto_backup', 'finanzai_wallets', 'finanzai_sync_base', 'finanzai_fx_rates',
+  'finanzai_recurring', 'finanzai_relay_key', 'finanzai_relay_outbox',
 ]);
 const SENSITIVE_PREFIXES = ['finanzai_walletbase_', 'sb-finanzai-auth'];
 

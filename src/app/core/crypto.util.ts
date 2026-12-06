@@ -120,3 +120,25 @@ export async function openWithPassword<T = unknown>(env: PasswordEnvelope, passw
     throw new Error('PASSWORD_ERRATA');
   }
 }
+
+// ─── Chiave condivisa tra i dispositivi dello stesso account (passaggio dei movimenti) ─────────
+
+/**
+ * Chiave AES (byte grezzi) ricavata dalla password di passaggio e dall'id dell'account: due dispositivi con la stessa
+ * password ottengono la stessa chiave, il server (che non conosce la password) no.
+ */
+export async function deriveSharedKeyBytes(secret: string, accountId: string, iterations = KDF_ITERATIONS): Promise<Uint8Array<ArrayBuffer>> {
+  const salt = new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode('finanzai-relay-v1:' + accountId))).slice(0, 16);
+  const base = await crypto.subtle.importKey('raw', te.encode(secret.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, 256));
+}
+
+/** Cifra un valore JSON con una chiave già pronta (risultato in base64). */
+export async function sealJson(key: CryptoKey, value: unknown, aad: string): Promise<string> {
+  return toB64(await encryptBytes(key, te.encode(JSON.stringify(value)), aad));
+}
+
+/** @throws se la chiave è sbagliata o il dato è stato alterato. */
+export async function openJson<T>(key: CryptoKey, b64: string, aad: string): Promise<T> {
+  return JSON.parse(td.decode(await decryptBytes(key, fromB64(b64), aad))) as T;
+}
