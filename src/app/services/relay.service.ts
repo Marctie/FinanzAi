@@ -298,6 +298,20 @@ export class RelayService {
     return this.key;
   }
 
+  /**
+   * Rimanda al principale TUTTI i movimenti di questo dispositivo (o solo quelli dal `since`, AAAA-MM-GG).
+   * Serve se sono stati inseriti prima di attivare il passaggio o di accedere all'account: allora non erano finiti in
+   * coda. Sul principale si aggiungono o aggiornano per id, quindi quelli che ha già non si duplicano.
+   */
+  async resendAll(since?: string): Promise<number> {
+    if (this.role !== 'send') throw new Error('Questo dispositivo non è impostato per inviare al principale');
+    const txs = this.storage.transactionsSnapshot.filter(t => !since || t.date.slice(0, 10) >= since);
+    txs.forEach(tx => this.queue({ op: 'upsert', tx }));
+    await this.sync();
+    if (this.status$.value === 'error' || this.status$.value === 'wrong-key') throw new Error('Invio non riuscito: controlla lo stato del passaggio');
+    return txs.length;
+  }
+
   /** Mette in coda una modifica fatta qui (solo se questo dispositivo invia). */
   private queue(c: TxChange): void {
     if (this.role !== 'send') return;

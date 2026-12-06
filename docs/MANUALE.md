@@ -1,6 +1,6 @@
 # Manuale d'uso di FinanzAI
 
-> Versione dell'app: **1.6.0** · ultimo aggiornamento del manuale: 6 dicembre 2026.
+> Versione dell'app: **1.6.1** · ultimo aggiornamento del manuale: 6 dicembre 2026.
 > Guida pratica per chi usa l'app (soprattutto su iPhone come web app). Le stesse risposte brevi sono anche
 > nell'app, in **Altro → Guida all'uso**. Per i dettagli tecnici vedi il [README](../README.md); per la cronologia
 > delle modifiche il [CHATLOG](./CHATLOG.md).
@@ -334,7 +334,9 @@ Quando i movimenti arrivano sull'iPhone compare un **riepilogo completo** (quant
 dentro l'app e — con le notifiche attive — come notifica. Sul computer la Home mostra quanti movimenti sono "in viaggio
 verso il dispositivo principale"; in Altro lo stato dice
 "Tutto consegnato" quando l'iPhone li ha ricevuti. Le modifiche fatte **sull'iPhone** non vanno da sole al computer: se
-ti serve, rimanda la copia (punto 3). Se dimentichi la password di passaggio: "Reimposta la password di passaggio"
+ti serve, rimanda la copia (punto 3). Se hai inserito o importato movimenti sul computer **prima** di attivare il passaggio (o prima di accedere), non sono
+partiti: sul computer tocca **"Rimanda al principale i movimenti di questo dispositivo"** (anche solo da una certa data);
+l'iPhone aggiunge solo quelli che non ha già. Se dimentichi la password di passaggio: "Reimposta la password di passaggio"
 (cancella casella e copia dal cloud; il backup resta) e riattivalo su tutti i dispositivi.
 
 ## 17. Backup e ripristino

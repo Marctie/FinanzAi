@@ -175,6 +175,37 @@ try {
   assert.match(head, /In valuta: 15,19/);
   ok('inserimento massivo sul computer → un solo riepilogo completo su iPhone: ' + head.split(String.fromCharCode(10)).join(' '));
 
+  // ── 4c. Movimento inserito sul computer con il passaggio spento → "Rimanda" → arriva ──
+  await pc.goto(BASE + 'tabs/settings');
+  await pc.waitFor(`!!document.querySelector('[data-testid=relay-sync]')`, 15000, 'impostazioni computer');
+  await pc.eval(`[...document.querySelectorAll('ion-item')].find(i => i.textContent.includes('Disattiva qui')).click(); true`);
+  await pc.alertButton('Disattiva');
+  await pc.waitFor(`!!document.querySelector('[data-testid=relay-enable]')`, 10000, 'passaggio spento');
+  await pc.goto(BASE + 'tabs/add-transaction');
+  await pc.type('[data-testid=amount-input]', '7.77');
+  await pc.type('[data-testid=title-input]', 'Prima del passaggio');
+  await sleep(300);
+  await pc.click('[data-testid=tx-save]');
+  await sleep(800);
+  await pc.goto(BASE + 'tabs/settings');
+  await pc.waitFor(`!!document.querySelector('[data-testid=relay-enable]')`, 15000, 'riattiva');
+  await pc.click('[data-testid=relay-enable]');
+  await sheet(pc, 'Invia');
+  await pc.alert([RELAY_PW], 'OK');
+  await pc.waitFor(`!!document.querySelector('[data-testid=relay-resend]')`, 30000, 'pulsante Rimanda');
+  await pc.click('[data-testid=relay-resend]');
+  await pc.alertButton('Rimanda');
+  await pc.waitFor(toast('in viaggio verso il principale'), 30000, 'rimandati');
+  await phone.goto(BASE + 'tabs/settings');
+  await phone.waitFor(`!!document.querySelector('[data-testid=relay-sync]')`, 15000, 'impostazioni iPhone');
+  await phone.click('[data-testid=relay-sync]');
+  await sleep(2500);
+  await phone.goto(BASE + 'tabs/transactions');
+  await phone.waitFor(`document.body.innerText.includes('Prima del passaggio')`, 20000, 'movimento rimandato sull iPhone');
+  const dup = await phone.eval(`[...document.querySelectorAll('app-transaction-card')].filter(c => c.textContent.includes('Dal computer')).length`);
+  assert.equal(dup, 1, 'i movimenti che il principale aveva già non si duplicano');
+  ok('movimento inserito a passaggio spento: "Rimanda" lo porta sull’iPhone, senza doppioni');
+
   // ── 5. Backup sul cloud e passaggio convivono senza cancellarsi a vicenda ──────
   await phone.goto(BASE + 'tabs/settings');
   await phone.waitFor(`!!document.querySelector('[data-testid=cloud-backup]')`, 15000, 'backup cloud');

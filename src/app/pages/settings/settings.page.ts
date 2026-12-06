@@ -160,6 +160,27 @@ export class SettingsPage implements OnInit, OnDestroy {
     } finally { loading.dismiss(); }
   }
 
+  /** Rimanda al principale i movimenti di questo dispositivo (es. importati prima di attivare il passaggio). */
+  async resendToMain(): Promise<void> {
+    const all = this.storage.transactionsSnapshot.length;
+    const a = await this.alertCtrl.create({
+      header: 'Rimandare i movimenti al principale?',
+      message: `Usalo se hai inserito o importato movimenti prima di attivare il passaggio. Sul dispositivo principale `
+        + `vengono aggiunti solo quelli che non ha già (nessun doppione). Puoi limitarti a quelli da una certa data.`,
+      inputs: [{ name: 'since', type: 'date', label: 'Dal giorno (facoltativo)' }],
+      buttons: [{ text: 'Annulla', role: 'cancel' }, { text: `Rimanda`, role: 'confirm' }],
+    });
+    await a.present();
+    const { role, data } = await a.onDidDismiss();
+    if (role !== 'confirm') return;
+    this.relayBusy = true;
+    try {
+      const n = await this.relay.resendAll((data?.values?.since || '') || undefined);
+      this.showToast(`${n} di ${all} movimenti in viaggio verso il principale: apri l\u2019app sull\u2019iPhone`, 'success');
+    } catch (e) { this.showToast((e as Error).message, 'danger'); }
+    finally { this.relayBusy = false; }
+  }
+
   async changeRelayRole(): Promise<void> {
     const role = await this.pickRelayRole();
     if (role) this.relay.setRole(role);

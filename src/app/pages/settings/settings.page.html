@@ -181,6 +181,11 @@
         <ion-icon name="trash-outline" slot="start" color="medium"></ion-icon>
         <ion-label color="medium">Elimina la copia dal cloud</ion-label>
       </ion-item>
+      <ion-item button detail="true" *ngIf="relay.role === 'send'" (click)="resendToMain()" [disabled]="relayBusy" data-testid="relay-resend">
+        <ion-icon name="paper-plane-outline" slot="start" color="primary"></ion-icon>
+        <ion-label><h3>Rimanda al principale i movimenti di questo dispositivo</h3>
+          <p>Se li hai inseriti o importati prima di attivare il passaggio · nessun doppione</p></ion-label>
+      </ion-item>
       <ion-item button detail="true" (click)="changeRelayRole()">
         <ion-icon name="git-compare-outline" slot="start" color="primary"></ion-icon>
         <ion-label>Cambia ruolo di questo dispositivo</ion-label>

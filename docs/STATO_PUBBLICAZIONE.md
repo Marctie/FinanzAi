@@ -6,7 +6,7 @@
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Web app / PWA iPhone (https://marctie.github.io/FinanzAi/) | **1.6.0** | ✅ pubblicata (deploy automatico a ogni push su `main`) |
+| Web app / PWA iPhone (https://marctie.github.io/FinanzAi/) | **1.6.1** | ✅ pubblicata (deploy automatico a ogni push su `main`) |
 | Android (Play Store, `com.finanzai.app`) | 1.1.x sullo store; codice a 1.6.0 (versionCode 9) | ⏸️ APK/AAB 1.2–1.6 non generati (non richiesti) |
 | Privacy policy (https://marctie.github.io/FinanzAI-Privacy/) | 1.5.0 (aggiunto il passaggio tra dispositivi) | ✅ online (pagine in `docs/` del repo privacy) |
 

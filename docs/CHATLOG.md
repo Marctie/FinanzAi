@@ -490,3 +490,13 @@ impaginazione OK. Versione 1.6.0 (Android versionCode 9).
 - Prossimi passi possibili: verificare le due righe incerte ("Shade Of Grace", "Anthony Halpin Limited"); Face ID;
   passaggio automatico anche iPhone → computer; push dal server per avvisare l'iPhone senza aprire l'app (servono i
   segreti di `keystore-privato/` per pubblicare una funzione); APK Android aggiornato.
+
+## 2026-12-06 (notte) — Versione 1.6.1: "Rimanda al principale"
+
+**Problema dell'utente**: dopo l'inserimento massivo dal PC i movimenti non erano arrivati all'iPhone. Causa: il PC mette
+in coda per il principale solo i movimenti inseriti DOPO aver attivato il passaggio (e con l'account collegato); il file
+era stato importato prima. L'utente ha risolto cancellando e reinserendo a passaggio attivo: arrivati correttamente.
+**Correzione per il futuro**: in Altro → Passaggio tra dispositivi (sul dispositivo che invia) nuovo pulsante "Rimanda al
+principale i movimenti di questo dispositivo" (facoltativo: solo dal giorno X); sul principale si aggiungono o aggiornano
+per id, quindi nessun doppione. Test: nuovo passo in `relay.e2e.mjs` (movimento inserito a passaggio spento → Rimanda →
+arriva sull'iPhone, nessun doppione) 8/8 contro Supabase reale. Versione 1.6.1 (versionCode 10).

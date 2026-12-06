@@ -3,7 +3,7 @@
 App di finanza personale (Angular 20 + Ionic 8 + Capacitor 8) per **Android** (Play Store, `com.finanzai.app`) e come
 **web app installabile su iPhone** (PWA su GitHub Pages: https://marctie.github.io/FinanzAi/).
 
-**Versione attuale: 1.6.0** (Android versionCode 9) · storico in [docs/CHATLOG.md](docs/CHATLOG.md) ·
+**Versione attuale: 1.6.1** (Android versionCode 10) · storico in [docs/CHATLOG.md](docs/CHATLOG.md) ·
 **manuale d'uso** in [docs/MANUALE.md](docs/MANUALE.md) · stato in [docs/STATO_PUBBLICAZIONE.md](docs/STATO_PUBBLICAZIONE.md)
 
 ## Funzioni
