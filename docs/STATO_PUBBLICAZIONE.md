@@ -6,8 +6,8 @@
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Web app / PWA iPhone (https://marctie.github.io/FinanzAi/) | **1.5.0** | ✅ pubblicata (deploy automatico a ogni push su `main`) |
-| Android (Play Store, `com.finanzai.app`) | 1.1.x sullo store; codice a 1.5.0 (versionCode 8) | ⏸️ APK/AAB 1.2–1.5 non generati (non richiesti) |
+| Web app / PWA iPhone (https://marctie.github.io/FinanzAi/) | **1.6.0** | ✅ pubblicata (deploy automatico a ogni push su `main`) |
+| Android (Play Store, `com.finanzai.app`) | 1.1.x sullo store; codice a 1.6.0 (versionCode 9) | ⏸️ APK/AAB 1.2–1.6 non generati (non richiesti) |
 | Privacy policy (https://marctie.github.io/FinanzAI-Privacy/) | 1.5.0 (aggiunto il passaggio tra dispositivi) | ✅ online (pagine in `docs/` del repo privacy) |
 
 **Ultime versioni**
@@ -21,6 +21,9 @@
   settimana / mese / anno con entrate e uscite separate e altre analisi, stima di fine mese rifatta, categoria suggerita
   da titolo + note + storico, **passaggio tra dispositivi** (web → iPhone cifrato, cancellato dal cloud dopo la
   consegna), promemoria di backup, layout per telefoni piccoli, orizzontale, tablet e computer (barra laterale).
+- **1.6.0** — inserimento massivo da testo/file (anche in sterline, cambio BCE o della banca), anteprima per giorno e
+  categoria; riepilogo completo (avviso + notifica) a ogni inserimento, arrivo dal computer e ricorrenza automatica;
+  card delle spese estere con l'importo in valuta e l'euro sotto.
 
 **Prima di pubblicare la 1.2/1.3 su Play Store**: aggiornare la sezione "Sicurezza dei dati" della Play Console (i dati
 finanziari non vengono più raccolti dal server, salvo il backup cifrato facoltativo; nuova connessione a frankfurter.dev

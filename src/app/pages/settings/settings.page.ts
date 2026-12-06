@@ -11,6 +11,7 @@ import { CategoryService } from '../../services/category.service';
 import { AuthComponent } from '../../components/auth/auth.component';
 import { RecoveryCodeComponent } from '../../components/recovery-code/recovery-code.component';
 import { MmImportComponent } from '../../components/mm-import/mm-import.component';
+import { BulkImportComponent } from '../../components/bulk-import/bulk-import.component';
 import { MmImportService } from '../../services/mm-import.service';
 import { UserPreferences } from '../../models/user-preferences.model';
 import { ThemeService } from '../../services/theme.service';
@@ -21,6 +22,7 @@ import { SecurityService, SecurityState } from '../../services/security.service'
 import { ThemeMode } from '../../models/user-preferences.model';
 import { SecretKind } from '../../core/secure-store';
 import { formatMoney } from '../../core/currency';
+import { insertSummary } from '../../core/insert-summary';
 import { RecurringService } from '../../services/recurring.service';
 import { RelayRole, RelayService, RelayStatus } from '../../services/relay.service';
 
@@ -246,6 +248,17 @@ export class SettingsPage implements OnInit, OnDestroy {
     await s.present();
     const { data, role } = await s.onDidDismiss();
     return role === 'cancel' ? null : (data as RelayRole | undefined) ?? null;
+  }
+
+  /** Inserimento massivo da testo incollato o file (CSV/TXT/JSON), con anteprima. */
+  async openBulkImport(): Promise<void> {
+    const m = await this.modalCtrl.create({ component: BulkImportComponent, cssClass: 'bulk-modal' });
+    await m.present();
+    const { data } = await m.onDidDismiss();
+    if (data?.txs?.length) {
+      const s = insertSummary(data.txs, 'Inseriti', id => this.categories.getCategoryById(id)?.name ?? id);
+      await this.notifications.announce(s.title, s.body);
+    }
   }
 
   /** Dove stanno i dati e quanto sono al sicuro (spiegazione per l'utente). */

@@ -26,15 +26,20 @@ export class TransactionCardComponent {
     return PAYMENT_METHODS.find(p => p.id === this.transaction.paymentMethod)?.label ?? null;
   }
 
+  /**
+   * Importo principale: per le spese in valuta estera quello nella valuta del posto (es. "-12,50 £"), come sullo
+   * scontrino; sotto, in piccolo, il controvalore in euro (che è quello usato in totali, budget e grafici).
+   */
   get amountFormatted(): string {
     const sign = this.transaction.type === 'income' ? '+' : '-';
+    const o = this.transaction.original;
+    if (o) return `${sign}${formatMoney(o.amount, o.currency)}`;
     return `${sign}${this.analytics.formatCurrency(this.transaction.amount, this.transaction.currency)}`;
   }
 
-  /** Importo nella valuta originale (spese all'estero), es. "£10,70". */
+  /** Controvalore in euro delle spese in valuta estera, es. "≈ 14,97 €". */
   get originalFormatted(): string | null {
-    const o = this.transaction?.original;
-    return o ? formatMoney(o.amount, o.currency) : null;
+    return this.transaction?.original ? '≈ ' + formatMoney(this.transaction.amount, 'EUR') : null;
   }
 
   get dateFormatted(): string { return this.analytics.formatDate(this.transaction.date); }

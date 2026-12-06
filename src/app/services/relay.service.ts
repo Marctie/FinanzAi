@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Subscription, debounceTime } from 'rxjs';
+import { BehaviorSubject, Subject, Subscription, debounceTime } from 'rxjs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AuthService } from './auth.service';
 import { StorageService, TxChange } from './storage.service';
@@ -10,6 +10,7 @@ import { TelemetryService } from './telemetry.service';
 import { secureStore } from '../core/secure-store';
 import { deriveSharedKeyBytes, fromB64, importAesKey, openJson, sealJson, toB64 } from '../core/crypto.util';
 import type { Category } from '../models/category.model';
+import type { Transaction } from '../models/transaction.model';
 import type { RecurringRule } from '../core/recurring';
 
 /**
@@ -91,8 +92,8 @@ export class RelayService {
   readonly snapshot$ = new BehaviorSubject<{ at: string; transactions: number; mine: boolean } | null>(null);
   /** Ultimo arrivo sul principale. */
   readonly lastArrival$ = new BehaviorSubject<{ at: string; count: number } | null>(this.readLast());
-  /** Notifica all'interfaccia: arrivati N movimenti da un altro dispositivo. */
-  readonly arrived$ = new BehaviorSubject<number>(0);
+  /** Notifica all'interfaccia: movimenti arrivati da un altro dispositivo (aggiunti/modificati) e quanti eliminati. */
+  readonly arrived$ = new Subject<{ txs: Transaction[]; deleted: number }>();
 
   private key: CryptoKey | null = null;
   private userId: string | null = null;
@@ -342,7 +343,8 @@ export class RelayService {
     if (!items.length) return;
 
     const applied: string[] = [];
-    let count = 0, unreadable = 0;
+    const arrived: Transaction[] = [];
+    let count = 0, unreadable = 0, deleted = 0;
     for (const item of items.sort((a, b) => a.at.localeCompare(b.at))) {
       let batch: RelayBatch;
       try { batch = await openJson<RelayBatch>(key, item.data, AAD_ITEM); } catch { unreadable++; continue; }
@@ -350,7 +352,8 @@ export class RelayService {
       if (batch.rules?.length) this.recurring.merge(batch.rules);
       const upserts = batch.ops.filter(o => o.op === 'upsert').map(o => (o as { tx: any }).tx);
       if (upserts.length) this.storage.upsertTransactions(upserts, false);
-      for (const o of batch.ops) if (o.op === 'delete') this.storage.deleteTransaction(o.id, false);
+      arrived.push(...upserts);
+      for (const o of batch.ops) if (o.op === 'delete') { this.storage.deleteTransaction(o.id, false); deleted++; }
       count += batch.ops.length;
       applied.push(item.id);
     }
@@ -362,7 +365,7 @@ export class RelayService {
       const last = { at: new Date().toISOString(), count };
       try { localStorage.setItem(LAST, JSON.stringify(last)); } catch { /* */ }
       this.lastArrival$.next(last);
-      this.arrived$.next(count);
+      this.arrived$.next({ txs: arrived, deleted });
       this.telemetry.track('passaggio_ricevuto', { movimenti: count });
     }
     if (unreadable) this.status$.next('wrong-key');

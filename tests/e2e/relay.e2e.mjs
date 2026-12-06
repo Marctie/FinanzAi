@@ -151,6 +151,30 @@ try {
   assert.deepEqual(row?.relay?.items ?? [], [], 'casella svuotata dopo la consegna');
   ok(`computer → iPhone: movimento aggiunto arrivato, eliminazione applicata; casella sul cloud svuotata`);
 
+  // ── 4b. Inserimento massivo in sterline sul computer → un solo riepilogo sull'iPhone ──
+  await pc.goto(BASE + 'tabs/settings');
+  await pc.waitFor(`!!document.querySelector('[data-testid=bulk-open]')`, 15000, 'inserimento massivo');
+  await pc.click('[data-testid=bulk-open]');
+  await pc.waitFor(`!!document.querySelector('ion-modal [data-testid=bulk-text]')`, 8000, 'modale');
+  await pc.eval(`(() => { const t = document.querySelector('ion-modal [data-testid=bulk-text]');
+    t.value = ['data;importo;valuta;cambio;titolo;categoria;note', '01/12/2026;3,00;GBP;1,196667;Transport for London;Trasporti;Londra',
+      '02/12/2026;6,99;GBP;1,198856;LEGO;Shopping;Londra', '03/12/2026;5,20;GBP;1,2;Beijing Dumpling;Ristorante;Londra'].join(String.fromCharCode(10));
+    t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await pc.click('ion-modal [data-testid=bulk-analyze]');
+  await pc.waitFor(`!!document.querySelector('[data-testid=bulk-summary]')`, 8000, 'anteprima');
+  await sleep(500);
+  await pc.click('ion-modal [data-testid=bulk-import]');
+  await pc.waitFor(toast('Per categoria') + ' || ' + toast('Beijing'), 15000, 'riepilogo sul computer');
+  await sleep(4500);     // invio automatico
+  await phone.goto(BASE + 'tabs/settings');
+  await phone.waitFor(`!!document.querySelector('[data-testid=relay-sync]')`, 15000, 'impostazioni iPhone');
+  await phone.click('[data-testid=relay-sync]');
+  await phone.waitFor(`[...document.querySelectorAll('ion-toast.insert-toast')].some(t => /3 movimenti/.test(t.header || ''))`, 30000, 'riepilogo su iPhone');
+  const head = await phone.eval(`[...document.querySelectorAll('ion-toast.insert-toast')].map(t => t.header + ' | ' + t.message).find(h => /3 movimenti/.test(h))`);
+  assert.match(head, /Arrivati dall.altro dispositivo: 3 movimenti · uscite 18,\d\d/);
+  assert.match(head, /In valuta: 15,19/);
+  ok('inserimento massivo sul computer → un solo riepilogo completo su iPhone: ' + head.split(String.fromCharCode(10)).join(' '));
+
   // ── 5. Backup sul cloud e passaggio convivono senza cancellarsi a vicenda ──────
   await phone.goto(BASE + 'tabs/settings');
   await phone.waitFor(`!!document.querySelector('[data-testid=cloud-backup]')`, 15000, 'backup cloud');

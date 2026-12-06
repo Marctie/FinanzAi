@@ -437,3 +437,43 @@ cifratura) e richiede il file privato `.mmbackup`. `web.e2e` non eseguibile qui 
 
 **Pubblicazione**: versione 1.5.0 (Android versionCode 8, APK non generato); web app su GitHub Pages; privacy policy
 IT/EN aggiornata (passaggio tra dispositivi: cifrato, sul server solo fino alla consegna).
+
+## 2026-12-06 (sera) — Versione 1.6.0: inserimento massivo, riepilogo a ogni inserimento, spese di Londra
+
+**Richieste**: modo per un inserimento massivo dalle Impostazioni (testo o file preparato da Claude); analizzare gli
+screenshot dell'estratto conto Revolut (conto GBP) delle spese di Londra e dividerle per giorno, categoria, importo
+(solo uscite); una notifica completa a ogni inserimento, anche ad app aperta su iOS; il file verrà inserito dal PC con
+lo stesso profilo dell'iPhone (passaggio tra dispositivi); importi in sterline con l'euro sotto in piccolo.
+Consigliato di NON condividere la password dell'account (non serve: i dati stanno sul dispositivo).
+
+**Inserimento massivo** (`core/bulk-import.ts`, `components/bulk-import`, Altro → Backup e dati): testo incollato o
+file CSV/TXT/JSON; intestazione riconosciuta in qualsiasi ordine (data, importo, titolo, categoria, note, metodo, valuta,
+cambio, tipo); date e importi all'italiana; valuta da colonna, simbolo o predefinita, con cambio BCE del giorno o colonna
+"cambio" (€ per 1 unità); categoria per nome/id o suggerita da titolo e note (storico); anteprima per giorno con totale,
+uscite per categoria, categoria modificabile, "Creale" per quelle mancanti, righe scartate con il motivo, doppioni
+(stessa data, importo, valuta e titolo) non selezionati; id stabili `imp-…` (reinserire = nessun doppione); backup
+automatico prima; i movimenti passano anche al dispositivo principale se il passaggio è attivo.
+
+**Riepilogo a ogni inserimento** (`core/insert-summary.ts`, `NotificationService.announce`): titolo "Inseriti N
+movimenti · uscite X €", testo con importo in valuta, totali per giorno e per categoria (fino a 3 movimenti: elenco).
+Mostrato sempre dentro l'app (avviso in alto, 9 s, "Vedi") e come notifica di sistema se permessa (web/iPhone via
+service worker con clic che apre la pagina giusta; Android notifica locale). Usato per: inserimento massivo, movimenti
+arrivati dall'altro dispositivo (un solo riepilogo per tutti gli arrivi), ricorrenze registrate in automatico.
+Limite spiegato all'utente: la web app su iPhone riceve i movimenti dal computer quando viene aperta (o entro 90 s se è
+aperta); non può farlo in background senza una push dal server.
+
+**Card in valuta**: per le spese estere importo grande nella valuta originale ("-12,50 £") e sotto "≈ 14,97 €".
+
+**Spese di Londra** (dagli screenshot, file `FinanzAI_Londra_dicembre_2026.csv` consegnato all'utente, NON nel
+repository): 44 pagamenti a esercenti dal 1 al 6 dicembre + 2 righe di commissioni di cambio Revolut (1,30 £); escluse
+le "Conversione in EUR/GBP" (spostamenti tra le tasche Revolut, non spese). Cambio per riga = € addebitati ÷ £, così il
+totale coincide con l'estratto conto: 46 righe, 517,28 £ = 620,06 €. Per giorno: 1/12 81,90 € · 2/12 55,92 € ·
+3/12 126,60 € · 4/12 58,56 € · 5/12 145,50 € · 6/12 151,58 €. Per categoria: Ristorante 273,22 € · Shopping 140,23 € ·
+Trasporti 95,72 € · Viaggi 42,06 € · Svago 31,66 € · Spesa 18,94 € · Salute 11,87 € · Altro 6,36 €. Da verificare
+dall'utente: "Shade Of Grace" (Shopping) e "Anthony Halpin Limited" (Altro). Se alcune spese erano già state inserite a
+mano sull'iPhone durante il viaggio, conviene prima "Manda i miei dati" dall'iPhone al PC: l'anteprima segnala i doppioni.
+
+**Test**: unità 71 (13 nuovi in `tests/bulk-import.test.mts`); E2E nuovo `bulk.e2e.mjs` 3/3 (+ file vero di Londra
+dall'interfaccia: 46 righe, 620,06 €); `relay.e2e.mjs` 7/7 con il nuovo passo "inserimento massivo sul PC → un solo
+riepilogo sull'iPhone"; `fx.e2e.mjs` aggiornato alla nuova card 5/5; regressioni barra, sicurezza, analisi, 1.5.0,
+impaginazione OK. Versione 1.6.0 (Android versionCode 9).

@@ -83,6 +83,24 @@ export class GuidePage {
       ],
     },
     {
+      icon: 'layers-outline',
+      title: 'Inserimento massivo',
+      items: [
+        {
+          q: 'Posso inserire tante spese in una volta (es. da un estratto conto)?',
+          a: 'Sì: Altro → Backup e dati → "Inserimento massivo". Incolla un elenco (una riga per movimento: data;importo;titolo;categoria;note;metodo, anche con valuta e cambio) oppure scegli un file CSV, TXT o JSON. Vedi un\'anteprima per giorno e per categoria, puoi cambiare le categorie riga per riga, creare quelle mancanti ed escludere righe; quelle già presenti non sono selezionate. I movimenti vengono AGGIUNTI, non sostituiti, e prima viene salvato un backup automatico.',
+        },
+        {
+          q: 'E le spese in sterline o in un\'altra valuta?',
+          a: 'Indica la valuta in una colonna (GBP, sterline…), accanto all\'importo (£12,50) oppure scegli la valuta predefinita: ogni spesa viene convertita in euro con il cambio BCE del suo giorno, o con la colonna "cambio" (euro per 1 unità, es. quello della tua banca). Sulla card vedi l\'importo in sterline e sotto, in piccolo, il valore in euro.',
+        },
+        {
+          q: 'Ricevo un avviso quando l\'inserimento è completato?',
+          a: 'Sì: un riepilogo completo (quanti movimenti, totale in euro e in valuta, per giorno e per categoria) compare sempre dentro l\'app e, se le notifiche sono attive, anche come notifica. Lo stesso vale per i movimenti arrivati dall\'altro dispositivo e per le ricorrenze registrate in automatico. Su iPhone l\'arrivo dal computer avviene quando apri l\'app (una web app non può svegliarsi da sola).',
+        },
+      ],
+    },
+    {
       icon: 'swap-horizontal-outline',
       title: 'Usare FinanzAI dal computer',
       items: [

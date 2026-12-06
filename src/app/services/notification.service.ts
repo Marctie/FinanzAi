@@ -213,6 +213,49 @@ export class NotificationService {
     }
   }
 
+  /**
+   * Riepilogo di un inserimento appena completato (inserimento massivo, movimenti arrivati da un altro dispositivo,
+   * ricorrenze registrate in automatico). Sempre come avviso dentro l'app (anche ad app aperta) e, se le notifiche sono
+   * permesse, anche come notifica di sistema: su iPhone dalla web app sulla schermata Home (iOS 16.4+), su Android
+   * come notifica locale. Non passa dal server: il contenuto resta sul dispositivo.
+   */
+  async announce(title: string, body: string, route = '/tabs/transactions'): Promise<void> {
+    const prefs = this.lastInput?.prefs;
+    if (prefs?.notificationsEnabled !== false) {
+      try {
+        if (this.isNative) {
+          if ((await LocalNotifications.checkPermissions()).display === 'granted') {
+            await this.ensureChannels();
+            await LocalNotifications.schedule({
+              notifications: [{
+                id: hash('insert|' + Date.now()), title, body, largeBody: body,
+                channelId: CHANNEL_REMINDERS, smallIcon: 'ic_stat_notify', extra: { kind: 'insert', route },
+                isExactNotification: false,
+              }],
+            });
+          }
+        } else if (this.isWebSupported && Notification.permission === 'granted') {
+          const reg = await navigator.serviceWorker.ready;
+          await reg.showNotification(title, {
+            body, icon: 'assets/icons/icon-192.png', badge: 'assets/icons/icon-192.png',
+            tag: 'insert-' + Date.now(), data: { url: new URL(route.replace(/^\//, ''), document.baseURI).href },
+          });
+        }
+      } catch (e) {
+        console.error('Notifica di inserimento non riuscita', e);
+      }
+    }
+    // dentro l'app sempre, così si vede anche dove le notifiche di sistema non arrivano in primo piano
+    const t = await this.toast.create({
+      header: title, message: body, duration: 9000, position: 'top', color: 'dark', cssClass: 'insert-toast',
+      buttons: [
+        { text: 'Vedi', handler: () => { this.zone.run(() => this.router.navigateByUrl(route)); } },
+        { icon: 'close', role: 'cancel' },
+      ],
+    });
+    await t.present();
+  }
+
   /** Web senza push: riepilogo una volta al giorno all'apertura, dopo l'orario scelto. */
   private async checkWeb(): Promise<void> {
     if (this.isNative || !this.lastInput) return;

@@ -23,6 +23,7 @@ import { CategoryFormComponent }   from './category-form/category-form.component
 import { CategoryDetailComponent } from './category-detail/category-detail.component';
 import { RecurringFormComponent }  from './recurring-form/recurring-form.component';
 import { MonthForecastComponent }  from './month-forecast/month-forecast.component';
+import { BulkImportComponent }     from './bulk-import/bulk-import.component';
 
 const COMPONENTS = [
   LogoComponent,
@@ -44,6 +45,7 @@ const COMPONENTS = [
   CategoryDetailComponent,
   RecurringFormComponent,
   MonthForecastComponent,
+  BulkImportComponent,
 ];
 
 @NgModule({

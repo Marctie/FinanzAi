@@ -13,6 +13,8 @@ import { TelemetryService } from './services/telemetry.service';
 import { SecurityService } from './services/security.service';
 import { RecurringService } from './services/recurring.service';
 import { RelayService } from './services/relay.service';
+import { insertSummary } from './core/insert-summary';
+import { Transaction } from './models/transaction.model';
 import { OnboardingComponent } from './components/onboarding/onboarding.component';
 import { RecoveryCodeComponent } from './components/recovery-code/recovery-code.component';
 import { AuthComponent } from './components/auth/auth.component';
@@ -53,6 +55,7 @@ export class AppComponent implements OnInit {
     this.removeLegacySyncCopies();
     await this.storage.init();
     // scadenze ricorrenti arrivate mentre l'app era chiusa (prima del backup automatico, così ci finiscono dentro)
+    this.recurring.autoAdded$.subscribe(txs => this.announce(txs, 'Ricorrenti registrati:'));
     this.recurring.init();
     this.backup.autoBackup();
     this.initNativePlugins();
@@ -74,7 +77,10 @@ export class AppComponent implements OnInit {
     } catch (e) {
       this.telemetry.captureError(e, 'auth', { fase: 'avvio' });
     }
-    this.relay.arrived$.subscribe(n => { if (n > 0) this.showArrived(n); });
+    this.relay.arrived$.subscribe(a => {
+      if (a.txs.length) this.announce(a.txs, 'Arrivati dall’altro dispositivo:');
+      else if (a.deleted) this.notifications.announce('Passaggio tra dispositivi', `${a.deleted} movimenti eliminati dall’altro dispositivo`);
+    });
     this.auth.user$.pipe(map(u => u?.id ?? null), distinctUntilChanged()).subscribe(async id => {
       if (!id) { this.sync.stop(); this.relay.stop(); return; }
       await this.sync.start(id);
@@ -88,12 +94,10 @@ export class AppComponent implements OnInit {
     });
   }
 
-  private async showArrived(n: number): Promise<void> {
-    const t = await this.toastCtrl.create({
-      message: n === 1 ? 'Arrivato 1 movimento dall’altro dispositivo' : `Arrivati ${n} movimenti dall’altro dispositivo`,
-      duration: 3500, color: 'success', position: 'top', icon: 'swap-horizontal-outline',
-    });
-    await t.present();
+  /** Riepilogo di movimenti inseriti senza che l'utente li abbia scritti (notifica + avviso in app). */
+  private announce(txs: Transaction[], what: string): void {
+    const s = insertSummary(txs, what, id => this.categories.getCategoryById(id)?.name ?? id);
+    this.notifications.announce(s.title, s.body).catch(() => undefined);
   }
 
   /** Al primo accesso (o se l'account non l'ha mai creato) si genera e si mostra il codice di recupero. */

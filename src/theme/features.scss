@@ -479,5 +479,109 @@ app-month-forecast { display: block; margin-bottom: 12px; }
   .relay-arrow { font-size: 16px; color: var(--text-muted); }
 }
 
+// ═══ Inserimento massivo ═════════════════════════════════════════════════════════
+.bulk-intro { margin: 0 2px 12px; }
+.bulk-text {
+  width: 100%;
+  min-height: 190px;
+  padding: 12px;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ion-text-color);
+  font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace;
+  resize: vertical;
+  -webkit-user-select: text;
+  user-select: text;
+  &:focus { outline: none; border-color: var(--color-primary); }
+}
+.bulk-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; .chip-cat { display: inline-flex; align-items: center; gap: 5px; } }
+.bulk-help {
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--text-muted);
+  summary { cursor: pointer; font-weight: 600; color: var(--color-primary); }
+  ul { padding-left: 18px; line-height: 1.5; }
+  code { font-size: 12px; background: var(--surface-alt); padding: 1px 4px; border-radius: 4px; word-break: break-all; }
+}
+.bulk-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+  div { display: flex; flex-direction: column; min-width: 0; }
+  span { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+  strong { font-size: 19px; }
+  small { font-size: 11.5px; color: var(--text-muted); }
+}
+.bulk-warn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--color-primary-soft);
+  font-size: 13px;
+  line-height: 1.4;
+  ion-icon { font-size: 17px; flex-shrink: 0; }
+  ion-spinner { width: 16px; height: 16px; }
+  span { flex: 1; min-width: 160px; }
+  &.bad { background: rgba(var(--ion-color-warning-rgb), .14); ion-icon { color: var(--color-warning); } }
+}
+.bulk-cat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  & + & { border-top: 1px solid var(--surface-alt); }
+  .num { font-weight: 700; }
+}
+.bulk-cat-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; small { display: block; font-size: 11.5px; font-weight: 500; color: var(--text-muted); } }
+.bulk-day { margin: 16px 0 6px; }
+.bulk-day-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 2px 6px;
+  .link-btn { padding: 4px 0; text-transform: capitalize; color: var(--ion-text-color); font-size: 13.5px; }
+  .num { font-weight: 700; font-size: 13.5px; color: var(--color-negative); }
+}
+.bulk-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 6px;
+  padding: 10px 12px;
+  &.off { opacity: .5; }
+  input[type=checkbox] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--color-primary); flex-shrink: 0; }
+}
+.bulk-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  strong { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  small { font-size: 12px; color: var(--text-muted); }
+  select {
+    max-width: 100%;
+    padding: 4px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--surface-alt);
+    color: var(--ion-text-color);
+    font: 500 13px var(--font-body);
+    &.missing { border-color: var(--color-warning); }
+  }
+}
+.bulk-dup { font-weight: 500; font-size: 12px; color: var(--color-warning); }
+.bulk-row-amount { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; small { font-size: 12px; color: var(--text-muted); } }
+.bulk-go { margin-top: 18px; }
+
+// Avviso di inserimento completato: testo su più righe (per giorno / per categoria)
+ion-toast.insert-toast { --max-width: 560px; &::part(message) { white-space: pre-line; line-height: 1.45; } &::part(header) { font-weight: 700; } }
+
 // Onboarding: accesso con un account esistente
 .onb-login { display: block; margin: 4px auto 0; }

@@ -1,6 +1,6 @@
 # Manuale d'uso di FinanzAI
 
-> Versione dell'app: **1.5.0** · ultimo aggiornamento del manuale: 6 dicembre 2026.
+> Versione dell'app: **1.6.0** · ultimo aggiornamento del manuale: 6 dicembre 2026.
 > Guida pratica per chi usa l'app (soprattutto su iPhone come web app). Le stesse risposte brevi sono anche
 > nell'app, in **Altro → Guida all'uso**. Per i dettagli tecnici vedi il [README](../README.md); per la cronologia
 > delle modifiche il [CHATLOG](./CHATLOG.md).
@@ -102,7 +102,8 @@ Novità della 1.3.0, pensata per il viaggio a Londra ma valida per ogni valuta.
 2. Tocca il simbolo **€** accanto all'importo e scegli la valuta (es. **GBP · Sterlina britannica**).
 3. Sotto l'importo compare la conversione, ad esempio:
    *"≈ 14,97 € · 1 £ = 1,1975 € (BCE 27/11)"*.
-4. Salva. La spesa viene registrata **in euro** e sulla card vedi anche l'importo originale (es. "12,50 £").
+4. Salva. La spesa viene registrata **in euro** (totali, budget e grafici sono in euro); sulla card vedi l'importo
+   nella valuta del posto in grande (es. "-12,50 £") e sotto, in piccolo, il valore in euro (es. "≈ 14,97 €").
 
 **Il cambio**
 - L'app usa il **cambio ufficiale della Banca Centrale Europea del giorno della spesa**: se cambi la data, il cambio
@@ -329,7 +330,9 @@ cloud:
    dall'altro dispositivo") e la casella viene **svuotata**: sul cloud non resta nulla. Puoi anche toccare "Controlla se
    sono arrivati movimenti".
 
-Sul computer la Home mostra quanti movimenti sono "in viaggio verso il dispositivo principale"; in Altro lo stato dice
+Quando i movimenti arrivano sull'iPhone compare un **riepilogo completo** (quanti, totale, per giorno e per categoria),
+dentro l'app e — con le notifiche attive — come notifica. Sul computer la Home mostra quanti movimenti sono "in viaggio
+verso il dispositivo principale"; in Altro lo stato dice
 "Tutto consegnato" quando l'iPhone li ha ricevuti. Le modifiche fatte **sull'iPhone** non vanno da sole al computer: se
 ti serve, rimanda la copia (punto 3). Se dimentichi la password di passaggio: "Reimposta la password di passaggio"
 (cancella casella e copia dal cloud; il backup resta) e riattivalo su tutti i dispositivi.
@@ -352,6 +355,25 @@ c'è ancora un backup non cifrato" (delle versioni vecchie), sostituiscilo con u
 **Backup automatico**: l'app tiene da sola una copia locale all'avvio e prima delle operazioni rischiose (es. "Cancella
 tutti i dati"). Si ripristina da Altro → Backup e dati → Backup automatico. Attenzione: sta sullo stesso telefono, quindi
 **non protegge** se perdi il telefono o cancelli l'icona.
+
+**Inserimento massivo** (Altro → Backup e dati → **Inserimento massivo**): per inserire tante spese in una volta, ad
+esempio da un estratto conto.
+1. **Incolla** un elenco (una riga per movimento) oppure **scegli un file** CSV, TXT o JSON. Formato:
+   `data;importo;titolo;categoria;note;metodo` (la prima riga può essere un'intestazione con i nomi delle colonne, in
+   qualsiasi ordine; vanno bene anche `valuta`, `cambio`, `tipo`; separatori `;`, tabulazione, `|` o `,`). Date come
+   06/12/2026 o 2026-12-06; importi come 45,20, 1.234,56 o £12,50. Sono **uscite**; un'entrata ha `+` davanti o tipo
+   "entrata". Le righe che iniziano con `#` sono commenti.
+2. **Valute**: colonna "valuta" (GBP, sterline…), simbolo nell'importo o "Valuta delle righe senza valuta". Ogni spesa
+   è convertita in euro con il **cambio BCE del suo giorno**, oppure con la colonna "cambio" (euro per 1 unità: utile
+   per usare esattamente il cambio della tua banca/carta).
+3. **Anteprima**: righe raggruppate **per giorno** con il totale, **uscite per categoria**, categoria modificabile riga
+   per riga, "Creale" per le categorie scritte nel testo che non esistono ancora, righe sbagliate elencate e scartate,
+   righe **già presenti** (stessa data, importo e titolo) non selezionate. Reinserire lo stesso elenco non crea doppioni.
+4. **Aggiungi**: i movimenti vengono **aggiunti** (nulla viene sostituito; prima si salva un backup automatico) e
+   compare il **riepilogo** (quanti, totale in euro e in valuta, per giorno, per categoria), anche come notifica.
+
+Se lo fai dal **computer** con il passaggio attivo, i movimenti arrivano all'iPhone tutti insieme appena apri l'app lì,
+con un'unica notifica di riepilogo.
 
 > 💡 Abitudine consigliata: un backup cifrato su file **una volta al mese** e **prima di ogni viaggio**. Se non fai un
 > backup su file o sul cloud da più di 14 giorni, la Home te lo ricorda (puoi rimandare di una settimana).

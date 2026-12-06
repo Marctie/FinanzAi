@@ -1,0 +1,130 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button *ngIf="step === 'input'" (click)="close()" fill="clear" aria-label="Chiudi">
+        <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+      <ion-button *ngIf="step === 'preview'" (click)="back()" fill="clear" aria-label="Indietro">
+        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Inserimento massivo</ion-title>
+    <ion-buttons slot="end" *ngIf="step === 'preview'">
+      <ion-button (click)="import()" [disabled]="!canImport" fill="solid" shape="round" color="primary" data-testid="bulk-import">
+        Aggiungi {{ selected.length }}
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding bulk">
+  <!-- 1. Testo o file -->
+  <ng-container *ngIf="step === 'input'">
+    <p class="hint bulk-intro">Incolla un elenco di movimenti (una riga ciascuno) o scegli un file CSV, TXT o JSON.
+      Vedrai un'anteprima da controllare: i movimenti vengono <strong>aggiunti</strong> a quelli che hai, nulla viene sostituito.</p>
+
+    <textarea class="bulk-text" [(ngModel)]="text" name="text" rows="10" spellcheck="false" autocapitalize="off"
+      placeholder="data;importo;titolo;categoria;note;metodo&#10;06/12/2026;45,20;Esselunga;Spesa;;carta" data-testid="bulk-text"></textarea>
+
+    <div class="bulk-actions">
+      <button type="button" class="chip-cat" (click)="paste()"><ion-icon name="clipboard-outline"></ion-icon> Incolla</button>
+      <button type="button" class="chip-cat" (click)="fileInput.click()"><ion-icon name="document-outline"></ion-icon> Scegli file</button>
+      <button type="button" class="chip-cat" (click)="example()">Esempio</button>
+      <button type="button" class="chip-cat" (click)="example(true)">Esempio in sterline</button>
+    </div>
+    <input #fileInput type="file" hidden (change)="onFile($event)" data-testid="bulk-file" />
+
+    <ion-item class="form-item" lines="none">
+      <ion-icon name="cash-outline" slot="start" color="medium"></ion-icon>
+      <ion-select [(ngModel)]="defaultCurrency" name="cur" interface="action-sheet" label="Valuta delle righe senza valuta" labelPlacement="stacked"
+        data-testid="bulk-currency">
+        <ion-select-option *ngFor="let c of currencies" [value]="c.code">{{ c.flag }} {{ c.code }} · {{ c.name }}</ion-select-option>
+      </ion-select>
+    </ion-item>
+
+    <ion-button expand="block" shape="round" (click)="analyze()" [disabled]="!text.trim()" data-testid="bulk-analyze">
+      <ion-icon name="search-outline" slot="start"></ion-icon>Controlla l'elenco
+    </ion-button>
+
+    <details class="bulk-help">
+      <summary>Formato accettato</summary>
+      <ul>
+        <li>Colonne separate da <strong>;</strong> (vanno bene anche tabulazione, | o virgola): <code>data;importo;titolo;categoria;note;metodo</code>.
+          La prima riga può essere un'intestazione con i nomi delle colonne, in qualsiasi ordine (anche <code>valuta</code>, <code>cambio</code>, <code>tipo</code>).</li>
+        <li><strong>Data</strong>: 06/12/2026, 6-12-26, 2026-12-06, oppure 30/11 (anno in corso). Senza data: oggi.</li>
+        <li><strong>Importo</strong>: 45,20 · 1.234,56 · 45.20 · £12,50 · 12 GBP. Sono <strong>uscite</strong>; per un'entrata metti <code>+</code> davanti o tipo "entrata".</li>
+        <li><strong>Valuta</strong>: colonna "valuta" (GBP, sterline…), simbolo nell'importo, o quella scelta sopra. Conversione in euro con il cambio BCE del giorno di ogni spesa (o colonna "cambio": euro per 1 unità).</li>
+        <li><strong>Categoria</strong>: nome o id; se manca o non esiste viene suggerita da titolo e note (puoi cambiarla nell'anteprima o creare quelle mancanti).</li>
+        <li>Le righe uguali a movimenti già presenti (stessa data, importo e titolo) non vengono selezionate. Reinserire lo stesso elenco non crea doppioni.</li>
+        <li>Righe che iniziano con <code>#</code> sono ignorate. Va bene anche JSON: <code>[{{ '{' }}"data":"30/11/2026","importo":9.5,"valuta":"GBP","titolo":"Tube"{{ '}' }}]</code>.</li>
+      </ul>
+    </details>
+  </ng-container>
+
+  <!-- 2. Anteprima -->
+  <ng-container *ngIf="step === 'preview'">
+    <div class="bulk-summary surface-card" data-testid="bulk-summary">
+      <div><span>Movimenti</span><strong class="num">{{ selected.length }}</strong><small>di {{ result.rows.length }}</small></div>
+      <div><span>Uscite</span><strong class="num amount-negative" data-testid="bulk-total">{{ totalExpense | money }}</strong>
+        <small *ngIf="foreignCount">{{ foreignCount }} in valuta estera</small></div>
+      <div *ngIf="totalIncome"><span>Entrate</span><strong class="num amount-positive">{{ totalIncome | money }}</strong></div>
+    </div>
+
+    <p class="bulk-warn" *ngIf="fxLoading"><ion-spinner name="crescent"></ion-spinner> Cerco i cambi BCE dei giorni delle spese…</p>
+    <p class="bulk-warn bad" *ngFor="let c of missingRates">
+      <ion-icon name="alert-circle-outline"></ion-icon>
+      <span>Manca il cambio {{ c }} per alcune righe (offline?).</span>
+      <button type="button" class="link-btn" (click)="manualRate(c)">Inserisci a mano</button>
+    </p>
+    <p class="bulk-warn" *ngIf="missingCategories.length">
+      <ion-icon name="pricetag-outline"></ion-icon>
+      <span>Categorie non trovate: {{ missingCategories.join(', ') }} (ho messo quelle suggerite).</span>
+      <button type="button" class="link-btn" (click)="createMissing()" data-testid="bulk-create-cats">Creale</button>
+    </p>
+    <p class="bulk-warn" *ngIf="duplicates"><ion-icon name="copy-outline"></ion-icon>
+      <span>{{ duplicates }} già present{{ duplicates === 1 ? 'e' : 'i' }}: non selezionat{{ duplicates === 1 ? 'o' : 'i' }} (puoi includerl{{ duplicates === 1 ? 'o' : 'i' }} comunque).</span></p>
+    <div class="bulk-warn bad" *ngIf="result.errors.length" data-testid="bulk-errors">
+      <ion-icon name="warning-outline"></ion-icon>
+      <span>{{ result.errors.length }} righe scartate:
+        <ng-container *ngFor="let e of result.errors.slice(0, 5); let last = last">riga {{ e.line }} ({{ e.reason }}){{ last ? '' : '; ' }}</ng-container></span>
+    </div>
+
+    <!-- Per categoria -->
+    <div class="an-card surface-card" *ngIf="catTotals.length">
+      <p class="an-card-title">Uscite per categoria</p>
+      <div class="bulk-cat" *ngFor="let c of catTotals">
+        <span class="an-cat-icon" [style.background]="c.color + '26'">{{ c.emoji }}</span>
+        <span class="bulk-cat-name">{{ c.name }}<small>{{ c.count }} spes{{ c.count === 1 ? 'a' : 'e' }}</small></span>
+        <span class="num">{{ c.total | money }}</span>
+      </div>
+    </div>
+
+    <!-- Per giorno -->
+    <div class="bulk-day" *ngFor="let g of groups">
+      <div class="bulk-day-head">
+        <button type="button" class="link-btn" (click)="toggleDay(g)">{{ g.label }}</button>
+        <span class="num">{{ g.total | money }}</span>
+      </div>
+      <div class="bulk-row surface-card" *ngFor="let r of g.rows" [class.off]="!r.include" [attr.data-line]="r.line">
+        <input type="checkbox" [checked]="r.include" (change)="toggle(r)" [attr.aria-label]="'Includi ' + r.title" />
+        <div class="bulk-row-main">
+          <strong>{{ r.title }}<span class="bulk-dup" *ngIf="r.duplicate"> · già presente</span></strong>
+          <select [value]="r.category" (change)="setCategory(r, $any($event.target).value)" [class.missing]="r.categoryMissing" aria-label="Categoria">
+            <option *ngFor="let c of catsFor(r)" [value]="c.id" [selected]="c.id === r.category">{{ c.emoji }} {{ c.name }}</option>
+          </select>
+          <small *ngIf="r.notes">{{ r.notes }}</small>
+        </div>
+        <div class="bulk-row-amount">
+          <strong class="num" [class.amount-positive]="r.type === 'income'">{{ r.type === 'income' ? '+' : '' }}{{ r.amount | money:r.currency }}</strong>
+          <small class="num" *ngIf="r.currency !== 'EUR'">{{ eur(r) === null ? 'cambio?' : '≈ ' + (eur(r)! | money) }}</small>
+        </div>
+      </div>
+    </div>
+
+    <ion-button expand="block" shape="round" (click)="import()" [disabled]="!canImport" class="bulk-go">
+      <ion-spinner *ngIf="busy" name="crescent"></ion-spinner>
+      <span *ngIf="!busy">Aggiungi {{ selected.length }} moviment{{ selected.length === 1 ? 'o' : 'i' }}</span>
+    </ion-button>
+    <p class="hint center">Prima dell'inserimento viene salvato un backup automatico (Altro → Backup e dati).</p>
+  </ng-container>
+</ion-content>

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { StorageService } from './storage.service';
 import { Transaction } from '../models/transaction.model';
 import { secureStore } from '../core/secure-store';
@@ -25,6 +25,8 @@ export class RecurringService {
   private rules$ = new BehaviorSubject<RecurringRule[]>(this.load());
   /** Scadenze arrivate delle regole "da confermare". */
   readonly pending$ = new BehaviorSubject<Occurrence[]>([]);
+  /** Movimenti appena registrati in automatico dalle ricorrenze (per l'avviso all'utente). */
+  readonly autoAdded$ = new Subject<Transaction[]>();
 
   constructor(private storage: StorageService) {}
 
@@ -58,7 +60,7 @@ export class RecurringService {
       changed = true;
       return { ...rule, lastDate: due[due.length - 1] };
     });
-    if (toAdd.length) this.storage.upsertTransactions(toAdd);
+    if (toAdd.length) { this.storage.upsertTransactions(toAdd); this.autoAdded$.next(toAdd); }
     if (changed) this.commit(rules, false);
     this.pending$.next(pending.sort((a, b) => a.date.localeCompare(b.date)));
     return toAdd.length;

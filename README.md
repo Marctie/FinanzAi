@@ -3,7 +3,7 @@
 App di finanza personale (Angular 20 + Ionic 8 + Capacitor 8) per **Android** (Play Store, `com.finanzai.app`) e come
 **web app installabile su iPhone** (PWA su GitHub Pages: https://marctie.github.io/FinanzAi/).
 
-**Versione attuale: 1.5.0** (Android versionCode 8) · storico in [docs/CHATLOG.md](docs/CHATLOG.md) ·
+**Versione attuale: 1.6.0** (Android versionCode 9) · storico in [docs/CHATLOG.md](docs/CHATLOG.md) ·
 **manuale d'uso** in [docs/MANUALE.md](docs/MANUALE.md) · stato in [docs/STATO_PUBBLICAZIONE.md](docs/STATO_PUBBLICAZIONE.md)
 
 ## Funzioni
@@ -48,6 +48,13 @@ App di finanza personale (Angular 20 + Ionic 8 + Capacitor 8) per **Android** (P
   account?" nella presentazione); barra laterale da 1024 px, Home e analisi su più colonne, telefoni piccoli, orizzontale
   con notch, modali centrate su tablet/computer, stati hover, stampa (`theme/responsive.scss`, `theme/features.scss`).
   Promemoria di backup in Home e "Dove sono i miei dati?" in Altro.
+- **Inserimento massivo** (1.6.0, `core/bulk-import.ts`, `components/bulk-import`, Altro → Backup e dati): testo
+  incollato o file CSV/TXT/JSON, intestazione riconosciuta in qualsiasi ordine, date e importi all'italiana, valuta per
+  colonna/simbolo/predefinita con cambio BCE del giorno o colonna "cambio", categorie per nome o suggerite, anteprima per
+  giorno e per categoria, doppioni esclusi, id stabili `imp-…`; i movimenti vengono aggiunti (con backup automatico).
+- **Riepilogo degli inserimenti** (1.6.0, `core/insert-summary.ts`, `NotificationService.announce`): dopo inserimento
+  massivo, arrivi dal passaggio e ricorrenze automatiche, avviso in app sempre e notifica di sistema se permessa
+  (service worker sul web/iPhone, notifica locale su Android). Card delle spese estere: importo in valuta, € sotto.
 - **Backup cifrati con password**: su file (su iPhone "Salva su File") e, con l'account, **sul cloud solo su richiesta**
   e cifrati end-to-end (il server riceve solo dati illeggibili).
 - **Account facoltativo** (Supabase Auth) su web e Android, con **codice di recupero** della password (non serve email).
@@ -82,6 +89,7 @@ App di finanza personale (Angular 20 + Ionic 8 + Capacitor 8) per **Android** (P
 | 10 | 1.3.0: spese in valuta estera con cambio BCE | ✅ |
 | 11 | 1.4.0: Analisi completa, scheda categoria, categorie e Home personalizzabili | ✅ |
 | 12 | 1.5.0: ricorrenti, andamento per periodo, stima del mese, categorie da note e storico, passaggio web → iPhone, layout per ogni schermo | ✅ |
+| 13 | 1.6.0: inserimento massivo (anche in valuta), riepilogo/notifica a ogni inserimento, card in valuta originale | ✅ |
 
 ## Struttura
 
@@ -232,6 +240,8 @@ cd android; .\gradlew.bat bundleRelease assembleRelease    # AAB per il Play Sto
   "Ripeti ogni mese", ricorrenze automatiche e da confermare senza doppioni, andamento nelle 4 granularità, stima, promemoria backup).
 - **Impaginazione**: `node tests/e2e/layout.e2e.mjs` (6 pagine × 8 schermi da 320 px a 1440 px, chiaro e scuro: niente
   scorrimento orizzontale, barra in basso o laterale; con `SHOT_DIR=…` salva gli screenshot).
+- **Inserimento massivo**: `node tests/e2e/bulk.e2e.mjs` (sterline al cambio BCE, anteprima per giorno, categoria creata,
+  righe scartate, doppioni, riepilogo); con `BULK_FILE=percorso.csv` prova anche un file vero (mai nel repository).
 - **Passaggio tra dispositivi** (Supabase reale, senza segreti): `node tests/e2e/relay.e2e.mjs` (due dispositivi dello
   stesso account, password sbagliata rifiutata, copia e casella cancellate dal cloud dopo la consegna, convivenza con il
   backup sul cloud; l'account di prova si elimina da solo).

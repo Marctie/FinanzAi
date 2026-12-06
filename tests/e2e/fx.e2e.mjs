@@ -40,9 +40,10 @@ try {
   assert.ok(label.includes('1 £ ='), label);
   await p.click('[data-testid=tx-save]');
   await p.waitFor(`location.pathname.endsWith('/tabs/transactions')`, 8000, 'salvataggio');
-  await p.waitFor(`document.querySelector('[data-testid=tx-original]')?.textContent.includes('10,00')`, 8000, 'importo originale sulla card');
-  const card = await p.eval(`document.querySelector('app-transaction-card').innerText`);
-  assert.ok(/-1\d,\d\d\s?€/.test(card) && card.includes('£'), card);
+  // sulla card: importo grande in sterline, sotto in piccolo il controvalore in euro
+  await p.waitFor(`document.querySelector('[data-testid=tx-original]')?.textContent.includes('€')`, 8000, 'euro sotto le sterline');
+  const card = await p.eval(`document.querySelector('app-transaction-card .tx-amount').innerText`);
+  assert.ok(/-10,00\s?£/.test(card) && /≈ 1\d,\d\d\s?€/.test(card), card);
   ok(`10 £ convertite in euro con il cambio BCE: "${label.trim()}"`);
 
   // ── Valuta ricordata + cambio inserito a mano ────────────────────────────────
@@ -54,7 +55,8 @@ try {
   const manual = await p.eval(`document.querySelector('[data-testid=fx-line]').textContent`);
   assert.ok(manual.includes('25,00') && manual.includes('inserito da te'), manual);
   await p.click('[data-testid=tx-save]');
-  await p.waitFor(`document.body.innerText.includes('-25,00')`, 8000, 'spesa con cambio manuale');
+  // card: "-20,00 £" grande, "≈ 25,00 €" sotto
+  await p.waitFor(`document.body.innerText.includes('-20,00') && document.body.innerText.includes('≈ 25,00')`, 8000, 'spesa con cambio manuale');
   ok('valuta ricordata per la spesa successiva; cambio a mano 1 £ = 1,25 € → 20 £ = 25,00 €');
 
   // ── Offline: cambio salvato sul telefono ─────────────────────────────────────

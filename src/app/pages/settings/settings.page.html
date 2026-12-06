@@ -348,6 +348,13 @@
           <p>Ultimo: {{ lastAutoBackupLabel }} · tocca per ripristinarlo</p>
         </ion-label>
       </ion-item>
+      <ion-item button detail="true" (click)="openBulkImport()" data-testid="bulk-open">
+        <ion-icon name="layers-outline" slot="start" color="primary"></ion-icon>
+        <ion-label>
+          <h3>Inserimento massivo</h3>
+          <p>Incolla un elenco o scegli un file (CSV, TXT, JSON): anteprima per giorno e categoria, anche in valuta estera</p>
+        </ion-label>
+      </ion-item>
       <ion-item button detail="true" [disabled]="isImporting" (click)="mmFileInput.click()" data-testid="mm-import">
         <ion-icon name="swap-horizontal-outline" slot="start" color="primary"></ion-icon>
         <ion-label>
