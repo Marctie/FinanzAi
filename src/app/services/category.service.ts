@@ -95,6 +95,14 @@ export class CategoryService {
     this.commit([...byId.values()]);
   }
 
+  /** Aggiunge solo le categorie che non esistono ancora (stesso id): quelle già presenti, anche modificate, restano. */
+  addMissingCustom(list: Category[]): number {
+    const byId = new Map(this.stored.map(c => [c.id, c]));
+    const missing = list.filter(c => !byId.has(c.id));
+    if (missing.length) this.commit([...byId.values(), ...missing.map(c => ({ ...c, isCustom: true }))]);
+    return missing.length;
+  }
+
   restoreCustom(entries: Category[]): void { this.commit(entries); }
 
   /** Applica le categorie arrivate dal server senza segnalarle come modifica locale. */

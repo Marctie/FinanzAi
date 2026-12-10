@@ -52,14 +52,19 @@ export class MmImportService {
   }
 
   /** Applica l'importazione: backup automatico di sicurezza, poi categorie, movimenti e budget. */
-  async apply(data: MmData, mapping: CategoryMapping, opts: Omit<ImportOptions, 'month'>): Promise<{ added: number; updated: number; categories: number; budgets: number }> {
+  /**
+   * Applica l'importazione: backup automatico di sicurezza, poi categorie, movimenti e budget.
+   * Reimportare lo stesso backup (o uno più recente) aggiunge solo ciò che manca: movimenti e categorie già
+   * importati restano come sono, con le eventuali modifiche fatte nell'app.
+   */
+  async apply(data: MmData, mapping: CategoryMapping, opts: Omit<ImportOptions, 'month'>): Promise<{ added: number; updated: number; skipped: number; categories: number; budgets: number }> {
     await this.backup.autoBackup();
     const now = new Date();
     const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const res = buildImport(data, mapping, { ...opts, month });
-    this.categories.upsertCustom(res.newCategories as Category[]);
-    const { added, updated } = this.storage.importData({ transactions: res.transactions, budgets: res.budgets });
-    this.telemetry.track('import_money_manager', { movimenti: res.transactions.length, categorie: res.newCategories.length });
-    return { added, updated, categories: res.newCategories.length, budgets: res.budgets.length };
+    const categories = this.categories.addMissingCustom(res.newCategories as Category[]);
+    const { added, updated, skipped } = this.storage.importData({ transactions: res.transactions, budgets: res.budgets }, { keepExisting: true });
+    this.telemetry.track('import_money_manager', { movimenti: added, categorie: categories });
+    return { added, updated, skipped, categories, budgets: res.budgets.length };
   }
 }

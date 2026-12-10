@@ -706,9 +706,9 @@ export class SettingsPage implements OnInit, OnDestroy {
       if (!data.transactions.length) { this.showToast('Il file non contiene movimenti.', 'warning'); return; }
       const m = await this.modalCtrl.create({ component: MmImportComponent, componentProps: { data } });
       await m.present();
-      const r = (await m.onDidDismiss()).data as { added: number; updated: number; categories: number; budgets: number } | undefined;
+      const r = (await m.onDidDismiss()).data as { added: number; updated: number; skipped: number; categories: number; budgets: number } | undefined;
       if (r) {
-        this.showToast(`Importati ${r.added} movimenti${r.updated ? ` (${r.updated} aggiornati)` : ''}, ${r.categories} categorie nuove, ${r.budgets} budget.`, 'success');
+        this.showToast(`Importati ${r.added} movimenti nuovi${r.skipped ? ` (${r.skipped} già presenti, lasciati com'erano)` : ''}, ${r.categories} categorie nuove, ${r.budgets} budget.`, 'success');
       }
     } catch (e) {
       this.showToast((e as Error).message || 'File non valido.', 'danger');
