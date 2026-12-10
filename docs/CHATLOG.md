@@ -500,3 +500,41 @@ era stato importato prima. L'utente ha risolto cancellando e reinserendo a passa
 principale i movimenti di questo dispositivo" (facoltativo: solo dal giorno X); sul principale si aggiungono o aggiornano
 per id, quindi nessun doppione. Test: nuovo passo in `relay.e2e.mjs` (movimento inserito a passaggio spento → Rimanda →
 arriva sull'iPhone, nessun doppione) 8/8 contro Supabase reale. Versione 1.6.1 (versionCode 10).
+
+## 2026-12-11 — Versione 1.6.2: reimportare il backup di Money Manager aggiunge solo ciò che manca
+
+**Richiesta dell'utente**: dopo l'importazione del backup di Money Manager sembravano mancare molte categorie e
+movimenti; controllare cosa c'è, cosa manca e aggiungerlo senza doppioni. Consigliato di NON mandare le credenziali:
+i movimenti sono cifrati sul dispositivo, dal server non si vedrebbero.
+
+**Verifica fatta** (backup `.mmbackup` del 10/12 23:56 + esportazione CSV di FinanzAI del 10/12, abbinati per data,
+tipo e importo; file in `Lavoro da eliminare\Esportazioni`, NON nel repository):
+- Money Manager: 1.339 movimenti attivi (1.248 uscite, 91 entrate), dal 01/04/2025 all'08/12/2026; 24 categorie.
+- FinanzAI: 1.396 movimenti. 1.330 coincidono; 66 sono stati inseriti a mano in FinanzAI.
+- Mancano solo **9 movimenti**, tutti dal 28/11 in poi (registrati in Money Manager dopo l'import): 28/11 216,00 € e
+  10,99 € (Abbonamenti); 01/12 121,00 € "Acqua + condominio" e 680,00 € "affitto"; 03/12 11,99 €; 04/12 9,99 €;
+  05/12 20,99 € e 200,00 € (Generali Italia); 07/12 9,99 €. Nessuno scartato dall'import (importo 0 o senza data).
+- **Categorie**: nessuna persa. Le 15 categorie predefinite di Money Manager (solo icona, senza nome) sono state
+  abbinate a quelle di FinanzAI (carrello → Spesa, caffè → Ristorante, borsa → Shopping, cuore → Salute…); tutte le
+  categorie con un nome proprio esistono con gli stessi movimenti (es. Tabacchino: 185 movimenti, 3.214,71 €, dal
+  30/04/2025 al 26/11/2026, identico nei due file). "Rate Klarna" e "Sport" non hanno movimenti e un CSV di movimenti
+  non può mostrarle: da controllare nella pagina Categorie.
+- Spiegato come vedere i movimenti di una categoria: Movimenti → ricerca o chip della categoria; Analisi/Andamento →
+  categoria → "Vedi tutti i movimenti".
+
+**Problema trovato e corretto**: reimportare lo stesso backup non creava doppioni (id fissi `mm-<uid>`), ma
+SOVRASCRIVEVA i movimenti e le categorie già importati, perdendo le modifiche fatte nell'app.
+- `StorageService.importData(d, { keepExisting })`: con `keepExisting` i movimenti già presenti restano com'erano e
+  vengono contati come `skipped`; si aggiungono solo i nuovi.
+- `CategoryService.addMissingCustom()`: aggiunge solo le categorie che non esistono ancora.
+- `MmImportService.apply()` usa entrambi; il messaggio finale in Impostazioni ora dice "Importati N movimenti nuovi
+  (M già presenti, lasciati com'erano)". Atteso reimportando lo stesso file: 9 nuovi, 1.330 già presenti.
+
+**Test**: build di sviluppo OK; `npm run test:logic` OK (13/13 nell'ultimo gruppo). Nessun APK (richiesta dell'utente:
+solo pubblicazione su GitHub). Il push su `main` pubblica anche il sito con GitHub Pages. Versione 1.6.2
+(Android versionCode 11).
+
+**Copie locali**: alle copie in `Lavoro da eliminare\FinanzAi` (MEGA) e `OneDrive\...\Progetti\FinanzAi` mancavano 90
+file del codice (componenti, modelli, template; mancanza precedente a questa sessione, probabilmente dovuta alla
+sincronizzazione MEGA): non avrebbero compilato. Riallineate entrambe al repository (ora collegate a Git); keystore,
+`secrets.env` e `android/keystore.properties` restano solo in locale e sono ignorati da Git.
